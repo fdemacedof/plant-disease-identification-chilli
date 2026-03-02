@@ -1,0 +1,12 @@
+# Ambiente Virtual (ignora a pasta e todo o seu conteúdo)
+.venv/
+
+# Dados (ignora os datasets pesados baixados e extraídos)
+data/
+
+# Python (arquivos de cache e compilação)
+__pycache__/
+*.pyc
+
+# Jupyter (arquivos temporários e checkpoints)
+.ipynb_checkpoints/
