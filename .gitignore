@@ -10,3 +10,6 @@ __pycache__/
 
 # Jupyter (arquivos temporários e checkpoints)
 .ipynb_checkpoints/
+
+# Pasta de modelos (arquivos .keras)
+models/
