@@ -73,6 +73,19 @@ def _cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_evaluate(args: argparse.Namespace) -> int:
+    from plantpipe.evaluate import evaluate
+    from plantpipe.tracking import log_to_existing_run
+    from plantpipe.train import test_metrics_for_tracking
+
+    run_dir = Path(args.run)
+    report = evaluate(run_dir, args.dataset, args.split, args.batch_size)
+    if args.dataset is None and args.split == "test":
+        out = run_dir / "eval" / f"{report['dataset']}-{report['split']}"
+        log_to_existing_run(run_dir, test_metrics_for_tracking(report), out)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     h = _help
     parser = argparse.ArgumentParser(
@@ -152,6 +165,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--track", choices=["mlflow"], help=h("registra também no MLflow", "also log to MLflow")
     )
     p.set_defaults(func=_cmd_train)
+
+    p = sub.add_parser("evaluate", help=h("avalia um modelo treinado", "evaluate a trained model"))
+    p.add_argument(
+        "run", help=h("pasta da execução (runs/<nome>/<data>)", "run folder (runs/<name>/<date>)")
+    )
+    p.add_argument(
+        "--dataset",
+        help=h(
+            "dataset preparado a avaliar (padrão: o do treino)",
+            "prepared dataset to evaluate (default: the training one)",
+        ),
+    )
+    p.add_argument("--split", default="test", choices=["train", "val", "test"])
+    p.add_argument("--batch-size", type=int, default=32)
+    p.set_defaults(func=_cmd_evaluate)
     return parser
 
 

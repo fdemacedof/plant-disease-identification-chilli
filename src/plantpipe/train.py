@@ -272,12 +272,24 @@ def train(cfg: dict[str, Any]) -> Path:
             acc=f"{val_acc:.4f}",
             loss=f"{val_loss:.4f}",
         )
+        if cfg.get("evaluate_after_training", True) and len(dataset.split("test")[0]):
+            from plantpipe.evaluate import evaluate
+
+            report = evaluate(run_dir, batch_size=batch)
+            tracker.log_metrics(test_metrics_for_tracking(report), step=epoch_offset)
         status = "FINISHED"
         return run_dir
     finally:
         if history_rows and not (run_dir / "history.csv").exists():
             _write_history(run_dir / "history.csv", history_rows)
         tracker.finish(run_dir, status)
+
+
+def test_metrics_for_tracking(report: dict[str, Any]) -> dict[str, float]:
+    keys = ("accuracy", "balanced_accuracy", "macro_f1", "weighted_f1", "top2_accuracy")
+    out = {f"test_{k}": float(report[k]) for k in keys}
+    out["test_accuracy_ci_low"], out["test_accuracy_ci_high"] = report["ci95"]["accuracy"]
+    return out
 
 
 def _write_history(path: Path, rows: list[dict[str, Any]]) -> None:

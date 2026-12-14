@@ -6,6 +6,7 @@ O MLflow (opcional) recebe uma cópia: parâmetros, métricas por época e artef
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -45,15 +46,43 @@ class MlflowTracker(Tracker):
         self.mlflow.set_experiment(name)
         self.mlflow.start_run(run_name=run_name)
         self.mlflow.log_params(flatten(params))
+        self.run_id = self.mlflow.active_run().info.run_id
+        self.uri = self.mlflow.get_tracking_uri()
 
     def log_metrics(self, metrics: dict[str, float], step: int) -> None:
         self.mlflow.log_metrics({k: float(v) for k, v in metrics.items()}, step=step)
 
     def finish(self, run_dir: Path, status: str = "FINISHED") -> None:
-        for item in sorted(run_dir.iterdir()):
-            if item.is_file():
-                self.mlflow.log_artifact(str(item))
+        # Permite que "plantpipe evaluate" registre métricas nesta mesma execução depois
+        (run_dir / MLFLOW_RUN_FILE).write_text(
+            json.dumps({"tracking_uri": self.uri, "run_id": self.run_id}, indent=2),
+            encoding="utf-8",
+        )
+        self.mlflow.log_artifacts(str(run_dir))
         self.mlflow.end_run(status=status)
+
+
+MLFLOW_RUN_FILE = "mlflow_run.json"
+
+
+def log_to_existing_run(
+    run_dir: Path, metrics: dict[str, float], artifacts: Path | None = None
+) -> bool:
+    """Registra métricas/artefatos na execução do MLflow ligada a ``run_dir``, se houver."""
+    info_path = run_dir / MLFLOW_RUN_FILE
+    if not info_path.is_file():
+        return False
+    try:
+        import mlflow
+    except ImportError:
+        return False
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    mlflow.set_tracking_uri(info["tracking_uri"])
+    with mlflow.start_run(run_id=info["run_id"]):
+        mlflow.log_metrics(metrics)
+        if artifacts is not None:
+            mlflow.log_artifacts(str(artifacts), artifact_path=f"eval/{artifacts.name}")
+    return True
 
 
 def make_tracker(cfg: dict[str, Any]) -> Tracker:

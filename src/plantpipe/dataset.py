@@ -16,6 +16,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import multiprocessing
 import os
 import re
 from collections import Counter, defaultdict
@@ -249,7 +250,9 @@ def _inspect_one(path: Path) -> tuple[str, str, int, int, str, str, str | None]:
 def inspect_images(source: Path, images: list[ImageInfo], workers: int | None = None) -> None:
     say("prepare_validating", n=len(images))
     paths = [source / im.path for im in images]
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    # "spawn" evita fork() de um processo com threads (ex.: TensorFlow já carregado num notebook)
+    ctx = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
         results = list(pool.map(_inspect_one, paths, chunksize=16))
     for im, (sha, dh, w, h, when, clock, err) in zip(images, results, strict=True):
         im.sha256, im.dhash, im.width, im.height, im.error = sha, dh, w, h, err

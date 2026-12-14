@@ -146,6 +146,23 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "pt_BR": "Concluído. Melhor época: {epoch} (validação: acurácia {acc}, perda {loss}). Modelo em {run_dir}",
         "en": "Done. Best epoch: {epoch} (validation: accuracy {acc}, loss {loss}). Model at {run_dir}",
     },
+    # --- avaliação ---
+    "eval_unknown_classes": {
+        "pt_BR": "o dataset tem classes que o modelo '{model}' não conhece: {classes}",
+        "en": "the dataset has classes unknown to model '{model}': {classes}",
+    },
+    "eval_empty_split": {
+        "pt_BR": "a divisão '{split}' do dataset '{dataset}' está vazia.",
+        "en": "split '{split}' of dataset '{dataset}' is empty.",
+    },
+    "eval_start": {
+        "pt_BR": "Avaliando '{model}' em {dataset}/{split} ({n} imagens)...",
+        "en": "Evaluating '{model}' on {dataset}/{split} ({n} images)...",
+    },
+    "eval_done": {
+        "pt_BR": "Acurácia {acc} (IC 95%: {lo}–{hi}), F1 macro {f1}. Relatório em {path}",
+        "en": "Accuracy {acc} (95% CI: {lo}–{hi}), macro F1 {f1}. Report at {path}",
+    },
     # --- divisão ---
     "split_invalid_ratios": {
         "pt_BR": "proporções de divisão inválidas {ratios}: devem ser >= 0, somar 1 e ter treino e validação > 0.",

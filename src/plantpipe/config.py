@@ -16,6 +16,7 @@ DEFAULTS: dict[str, Any] = {
     "seed": 42,
     "deterministic": False,
     "output_dir": "runs",
+    "evaluate_after_training": True,
     "model": {
         "backbone": "mobilenet_v2",
         "weights": "imagenet",
