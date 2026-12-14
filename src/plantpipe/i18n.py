@@ -117,6 +117,35 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "pt_BR": "são necessárias ao menos 2 classes com imagens; encontrada(s): {classes}",
         "en": "at least 2 classes with images are required; found: {classes}",
     },
+    # --- treino ---
+    "invalid_override": {
+        "pt_BR": "override inválido '{value}': use chave.aninhada=valor (ex.: training.batch_size=16)",
+        "en": "invalid override '{value}': use nested.key=value (e.g. training.batch_size=16)",
+    },
+    "unknown_backbone": {
+        "pt_BR": "backbone desconhecido '{name}'. Disponíveis: {available}",
+        "en": "unknown backbone '{name}'. Available: {available}",
+    },
+    "mlflow_missing": {
+        "pt_BR": "MLflow não instalado. Instale com: ./setup_env.sh --mlflow (ou uv sync --extra mlflow)",
+        "en": "MLflow is not installed. Install it with: ./setup_env.sh --mlflow (or uv sync --extra mlflow)",
+    },
+    "registry_changed": {
+        "pt_BR": "o registro {path} mudou desde a preparação do dataset; considere preparar novamente.",
+        "en": "registry {path} changed since the dataset was prepared; consider preparing it again.",
+    },
+    "train_start": {
+        "pt_BR": "Treinando '{name}' em {gpus}. Saída: {run_dir}",
+        "en": "Training '{name}' on {gpus}. Output: {run_dir}",
+    },
+    "train_stage": {
+        "pt_BR": "Estágio '{stage}': até {epochs} épocas, taxa de aprendizado {lr}, {params} parâmetros treináveis",
+        "en": "Stage '{stage}': up to {epochs} epochs, learning rate {lr}, {params} trainable parameters",
+    },
+    "train_done": {
+        "pt_BR": "Concluído. Melhor época: {epoch} (validação: acurácia {acc}, perda {loss}). Modelo em {run_dir}",
+        "en": "Done. Best epoch: {epoch} (validation: accuracy {acc}, loss {loss}). Model at {run_dir}",
+    },
     # --- divisão ---
     "split_invalid_ratios": {
         "pt_BR": "proporções de divisão inválidas {ratios}: devem ser >= 0, somar 1 e ter treino e validação > 0.",

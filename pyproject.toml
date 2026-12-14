@@ -57,3 +57,4 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: treina um modelo pequeno (segundos a minutos) / trains a tiny model"]

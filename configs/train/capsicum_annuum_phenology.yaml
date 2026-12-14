@@ -1,0 +1,32 @@
+# Configuração de treino / training config
+# Uso / usage: plantpipe train configs/train/capsicum_annuum_phenology.yaml [--track mlflow] [--set chave=valor]
+# Valores omitidos usam os padrões de src/plantpipe/config.py / omitted values use the defaults.
+name: capsicum_annuum_phenology
+dataset: data/prepared/capsicum_annuum_phenology
+seed: 42
+
+model:
+  backbone: mobilenet_v2   # mobilenet_v2 | mobilenet_v3_small | mobilenet_v3_large | efficientnet_b0
+  weights: imagenet
+  image_size: 224
+  dropout: 0.2
+
+augmentation:
+  flip: horizontal_and_vertical
+  rotation: 0.2
+  zoom: 0.2
+  contrast: 0.1  # cor/contraste distinguem estádios de fruto
+
+training:
+  batch_size: 32
+  class_weights: balanced   # balanced | none
+  mixed_precision: true     # apenas com GPU / GPU only
+  early_stopping: {monitor: val_loss, patience: 5}
+  stages:
+    # 1) Cabeça com backbone congelado / head only, frozen backbone
+    - {name: head, epochs: 15, learning_rate: 1.0e-3, trainable_from: null}
+    # 2) Fine-tuning a partir da camada 100 do backbone / from backbone layer 100
+    - {name: fine_tune, epochs: 25, learning_rate: 1.0e-5, trainable_from: 100}
+
+tracking:
+  mlflow: false             # ou/or: plantpipe train ... --track mlflow

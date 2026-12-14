@@ -62,6 +62,17 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_train(args: argparse.Namespace) -> int:
+    from plantpipe.config import load_config
+    from plantpipe.train import train
+
+    overrides = list(args.set or [])
+    if args.track == "mlflow":
+        overrides.append("tracking.mlflow=true")
+    train(load_config(args.config, overrides))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     h = _help
     parser = argparse.ArgumentParser(
@@ -122,6 +133,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("dataset", help=h("pasta do dataset preparado", "prepared dataset folder"))
     p.set_defaults(func=_cmd_inspect)
+
+    p = sub.add_parser("train", help=h("treina um modelo", "train a model"))
+    p.add_argument(
+        "config",
+        help=h("configuração (configs/train/*.yaml)", "config file (configs/train/*.yaml)"),
+    )
+    p.add_argument(
+        "--set",
+        action="append",
+        metavar="KEY=VALUE",
+        help=h(
+            "sobrescreve um valor da configuração (repetível), ex.: training.batch_size=16",
+            "override a config value (repeatable), e.g. training.batch_size=16",
+        ),
+    )
+    p.add_argument(
+        "--track", choices=["mlflow"], help=h("registra também no MLflow", "also log to MLflow")
+    )
+    p.set_defaults(func=_cmd_train)
     return parser
 
 
