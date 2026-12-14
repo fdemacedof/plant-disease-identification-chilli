@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -184,6 +185,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Silencia os logs internos do TensorFlow/absl antes de qualquer import dele
+    os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
     argv = list(sys.argv[1:] if argv is None else argv)
     # --lang precisa valer antes de montar os textos de ajuda
     for i, arg in enumerate(argv):

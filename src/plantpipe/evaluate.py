@@ -25,7 +25,8 @@ from typing import Any
 import numpy as np
 import yaml
 
-from plantpipe.i18n import PlantpipeError, get_language, say
+from plantpipe import progress
+from plantpipe.i18n import PlantpipeError, get_language, say, t
 
 # Rampa sequencial azul (claro → escuro) e tinta de texto; ver skill de dataviz
 BLUE_RAMP = ["#ffffff", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
@@ -187,7 +188,14 @@ def evaluate(
 
     model = keras.models.load_model(run_dir / "model.keras")
     ds = dataset.tf_dataset(split, size, batch_size, shuffle=False, seed=0, cache=False)
-    probs = model.predict(ds, verbose=0)
+    n_batches = -(-len(paths) // batch_size)
+    with progress.bar(n_batches, t("progress_predict"), unit="lote") as pbar:
+
+        class _Bar(keras.callbacks.Callback):
+            def on_predict_batch_end(self, batch: int, logs: dict | None = None) -> None:
+                pbar.update(1)
+
+        probs = model.predict(ds, verbose=0, callbacks=[_Bar()])
     pred = probs.argmax(axis=1)
     k = len(model_classes)
 

@@ -22,8 +22,8 @@ from typing import Any
 
 import yaml
 
-from plantpipe import __version__
-from plantpipe.i18n import say, warn
+from plantpipe import __version__, progress
+from plantpipe.i18n import say, t, warn
 from plantpipe.registry import load_registry
 
 
@@ -175,15 +175,48 @@ def train(cfg: dict[str, Any]) -> Path:
     epoch_offset = 0
     history_rows: list[dict[str, Any]] = []
 
+    planned = sum(int(s["epochs"]) for s in tcfg["stages"])
+    overall = progress.bar(planned, t("progress_epochs"), unit="ep")
+
     class _Recorder(keras.callbacks.Callback):
+        """Guarda o histórico, envia ao rastreador e mostra o progresso (com ETA)."""
+
         def __init__(self, stage: str) -> None:
             super().__init__()
             self.stage = stage
+            self.batches = None
+
+        def on_epoch_begin(self, epoch: int, logs: dict[str, float] | None = None) -> None:
+            self.batches = progress.bar(
+                self.params.get("steps"), t("progress_batches", epoch=epoch + 1), leave=False
+            )
+
+        def on_train_batch_end(self, batch: int, logs: dict[str, float] | None = None) -> None:
+            self.batches.update(1)
+            if logs and "loss" in logs:
+                self.batches.set_postfix(loss=f"{float(logs['loss']):.3f}", refresh=False)
 
         def on_epoch_end(self, epoch: int, logs: dict[str, float] | None = None) -> None:
+            self.batches.close()
             logs = {k: float(v) for k, v in (logs or {}).items()}
             history_rows.append({"epoch": epoch + 1, "stage": self.stage, **logs})
             tracker.log_metrics(logs, step=epoch + 1)
+            overall.update(1)
+            overall.set_postfix(
+                stage=self.stage,
+                val_acc=f"{logs.get('val_accuracy', 0):.3f}",
+                val_loss=f"{logs.get('val_loss', 0):.3f}",
+            )
+            if overall.disable:  # sem terminal: uma linha por época
+                say(
+                    "train_epoch",
+                    epoch=epoch + 1,
+                    total=planned,
+                    stage=self.stage,
+                    acc=f"{logs.get('accuracy', 0):.3f}",
+                    val_acc=f"{logs.get('val_accuracy', 0):.3f}",
+                    val_loss=f"{logs.get('val_loss', 0):.3f}",
+                )
 
     status = "FAILED"
     try:
@@ -230,7 +263,7 @@ def train(cfg: dict[str, Any]) -> Path:
                 class_weight=class_weight,
                 callbacks=callbacks,
                 shuffle=False,  # o embaralhamento já ocorre no tf.data
-                verbose=2,
+                verbose=0,
             )
             values = hist.history[monitor]
             stage_best = min(values) if mode == "min" else max(values)
@@ -240,7 +273,11 @@ def train(cfg: dict[str, Any]) -> Path:
                 best_value = stage_best
                 best_epoch = epoch_offset + values.index(stage_best) + 1
             epoch_offset += len(values)
+            if len(values) < epochs:  # early stopping: ajusta o total para o ETA ficar correto
+                overall.total -= epochs - len(values)
+                overall.refresh()
 
+        overall.close()
         with warnings.catch_warnings():
             # O checkpoint guarda o estado do otimizador do estágio em que foi salvo;
             # só os pesos do modelo interessam aqui.
@@ -280,6 +317,7 @@ def train(cfg: dict[str, Any]) -> Path:
         status = "FINISHED"
         return run_dir
     finally:
+        overall.close()
         if history_rows and not (run_dir / "history.csv").exists():
             _write_history(run_dir / "history.csv", history_rows)
         tracker.finish(run_dir, status)

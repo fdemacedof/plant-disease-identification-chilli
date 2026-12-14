@@ -163,6 +163,15 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "pt_BR": "Acurácia {acc} (IC 95%: {lo}–{hi}), F1 macro {f1}. Relatório em {path}",
         "en": "Accuracy {acc} (95% CI: {lo}–{hi}), macro F1 {f1}. Report at {path}",
     },
+    # --- progresso ---
+    "progress_images": {"pt_BR": "Imagens", "en": "Images"},
+    "progress_epochs": {"pt_BR": "Treino (épocas)", "en": "Training (epochs)"},
+    "progress_batches": {"pt_BR": "  época {epoch}", "en": "  epoch {epoch}"},
+    "progress_predict": {"pt_BR": "Predição", "en": "Predicting"},
+    "train_epoch": {
+        "pt_BR": "Época {epoch}/{total} [{stage}] acurácia {acc} | validação: acurácia {val_acc}, perda {val_loss}",
+        "en": "Epoch {epoch}/{total} [{stage}] accuracy {acc} | validation: accuracy {val_acc}, loss {val_loss}",
+    },
     # --- divisão ---
     "split_invalid_ratios": {
         "pt_BR": "proporções de divisão inválidas {ratios}: devem ser >= 0, somar 1 e ter treino e validação > 0.",
@@ -219,12 +228,19 @@ def t(key: str, **kwargs: object) -> str:
     return template.format(**kwargs)
 
 
+def _emit(text: str, file: object) -> None:
+    # tqdm.write apaga e redesenha barras de progresso ativas em volta da mensagem
+    from tqdm import tqdm
+
+    tqdm.write(text, file=file)
+
+
 def say(key: str, **kwargs: object) -> None:
-    print(t(key, **kwargs), flush=True)
+    _emit(t(key, **kwargs), sys.stdout)
 
 
 def warn(key: str, **kwargs: object) -> None:
-    print(t("warning", msg=t(key, **kwargs)), file=sys.stderr, flush=True)
+    _emit(t("warning", msg=t(key, **kwargs)), sys.stderr)
 
 
 class PlantpipeError(Exception):

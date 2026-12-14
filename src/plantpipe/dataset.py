@@ -30,7 +30,7 @@ import numpy as np
 import yaml
 from PIL import ExifTags, Image, UnidentifiedImageError
 
-from plantpipe import __version__
+from plantpipe import __version__, progress
 from plantpipe.i18n import PlantpipeError, say, t, warn
 from plantpipe.registry import Task, load_registry, normalize_name
 from plantpipe.split import SPLITS, stratified_group_split, validate_ratios
@@ -253,7 +253,11 @@ def inspect_images(source: Path, images: list[ImageInfo], workers: int | None = 
     # "spawn" evita fork() de um processo com threads (ex.: TensorFlow já carregado num notebook)
     ctx = multiprocessing.get_context("spawn")
     with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
-        results = list(pool.map(_inspect_one, paths, chunksize=16))
+        results = []
+        with progress.bar(len(paths), t("progress_images"), unit="img") as pbar:
+            for res in pool.map(_inspect_one, paths, chunksize=16):
+                results.append(res)
+                pbar.update(1)
     for im, (sha, dh, w, h, when, clock, err) in zip(images, results, strict=True):
         im.sha256, im.dhash, im.width, im.height, im.error = sha, dh, w, h, err
         im.captured_at, im.clock = when, clock
