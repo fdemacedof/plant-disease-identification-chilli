@@ -13,70 +13,54 @@ A implementação utiliza a arquitetura **MobileNetV2** via Transfer Learning, p
 A organização do repositório segue princípios de engenharia de software para separar dados, modelos e código:
 
 ```text
-├── data/                   # Armazenamento local dos datasets (gerenciado automaticamente)
-│   └── mendeley_chilli/    # Dados brutos extraídos (Doenças e Crescimento)
-├── models/                 # Artefatos dos modelos treinados (.keras)
-├── .venv/                  # Ambiente virtual isolado (ignorado pelo Git)
-├── train_models.ipynb      # Notebook principal de treino e avaliação
-├── setup_env.sh            # Script de configuração automática (Infra as Code)
-├── requirements.txt        # Lista de dependências (TensorFlow, OpenCV, etc.)
-├── .gitignore              # Regras de exclusão do Git
+├── data/                   # Datasets locais (baixados automaticamente, ignorados pelo Git)
+├── models/                 # Modelos treinados (.keras, ignorados pelo Git)
+├── src/plantpipe/          # Pacote Python do pipeline de treinamento
+├── train_models.ipynb      # Notebook de treino e avaliação (será convertido em exemplo)
+├── pyproject.toml          # Metadados e dependências do projeto
+├── uv.lock                 # Versões exatas de todas as dependências (reprodutibilidade)
+├── setup_env.sh            # Configuração automática do ambiente (Linux/macOS)
 └── README.md               # Documentação técnica
 ```
 
 ## Configuração e Execução
 
-O projeto utiliza um ambiente virtual Python para isolar as dependências e evitar conflitos com o sistema operacional.
+As dependências são gerenciadas com [uv](https://docs.astral.sh/uv/), que instala a versão correta do Python e reproduz exatamente as versões registradas em `uv.lock`.
 
 ### Pré-requisitos
-* Python 3.10 ou superior
-* Git instalado
+* [uv](https://docs.astral.sh/uv/getting-started/installation/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
+* Git
+* Opcional: GPU NVIDIA com driver recente (as bibliotecas CUDA são instaladas pelo próprio uv, apenas no Linux)
 
-### Instruções de Instalação
+### Instalação
 
 1.  **Clonar o repositório:**
     ```bash
-    git clone [https://github.com/seu-usuario/plant-disease-identification.git](https://github.com/seu-usuario/plant-disease-identification.git)
+    git clone https://github.com/seu-usuario/plant-disease-identification.git
     cd plant-disease-identification
     ```
 
-2.  **Configurar o Ambiente:**
+2.  **Configurar o ambiente:**
 
-    **Opção A: Linux / macOS (Automático)**
-    Execute o script de automação que cria o ambiente e instala as dependências:
+    **Linux / macOS:**
     ```bash
-    chmod +x setup_env.sh
-    ./setup_env.sh
+    ./setup_env.sh              # ambiente base + ferramentas de desenvolvimento e notebook
+    ./setup_env.sh --mlflow     # inclui o rastreamento de experimentos com MLflow
+    ./setup_env.sh --kernel     # registra o kernel Jupyter "Python (plantpipe)"
     ```
+    O script verifica ao final se o TensorFlow detectou a GPU. Mensagens em inglês: `--lang en`.
 
-    **Opção B: Windows (Manual)**
-    No PowerShell ou CMD, execute os comandos abaixo sequencialmente:
+    **Windows (PowerShell):**
     ```powershell
-    # 1. Cria o ambiente virtual
-    python -m venv .venv
-
-    # 2. Ativa o ambiente
-    .venv\Scripts\Activate
-
-    # 3. Instala as dependências
-    pip install -r requirements.txt
-
-    # 4. Registra o kernel no Jupyter
-    python -m ipykernel install --user --name=plant_disease_env --display-name "Python (Plant Disease)"
+    uv sync --all-groups
+    uv run python -m ipykernel install --user --name=plantpipe --display-name "Python (plantpipe)"
     ```
+    *O TensorFlow não oferece suporte nativo a GPU no Windows; use o WSL2 para treinar com GPU.*
 
-3.  **Executar o Treinamento:**
-    Com o ambiente ativo, inicie o Jupyter:
-    ```bash
-    # Se estiver no Windows e ainda não tiver ativado
-    .venv\Scripts\Activate
-    
-    # Inicia o Jupyter (ou abra via VS Code)
-    jupyter lab
-    ```
-    *Abra o notebook `train_models.ipynb` e selecione o Kernel **"Python (Plant Disease)"**.*
-    
-    *Nota: O script verifica a existência dos dados e realiza o download automaticamente na primeira execução.*
+3.  **Executar o treinamento:**
+    Abra `train_models.ipynb` no VS Code (ou com `uv run --with jupyterlab jupyter lab`) e selecione o kernel **"Python (plantpipe)"** ou o ambiente `.venv`.
+
+    *Nota: o notebook verifica a existência dos dados e realiza o download automaticamente na primeira execução.*
 
 ## Metodologia
 
@@ -170,7 +154,7 @@ O notebook instancia `MobileNetV2` com `weights='imagenet'`. O arquivo de pesos 
 
 ### 4. Dependências Python
 
-Todas as dependências de `requirements.txt` são de licença permissiva — Apache-2.0 (TensorFlow, Keras, OpenCV, requests), BSD (NumPy, SciPy, pandas, scikit-learn, seaborn), MIT (Pillow, gdown, Rich) e PSF (Matplotlib). **Nenhuma é GPL ou AGPL**, portanto não há efeito copyleft sobre o código deste projeto.
+Todas as dependências declaradas em `pyproject.toml` são de licença permissiva — Apache-2.0 (TensorFlow, Keras, OpenCV, requests), BSD (NumPy, SciPy, pandas, scikit-learn, seaborn), MIT (Pillow, gdown, Rich) e PSF (Matplotlib). **Nenhuma é GPL ou AGPL**, portanto não há efeito copyleft sobre o código deste projeto.
 
 Dois pacotes são MPL-2.0 (`certifi` e `tqdm`), copyleft fraco restrito aos arquivos do próprio pacote, sem obrigação sobre código que apenas os importa.
 
