@@ -1,0 +1,88 @@
+# Registro de rótulos — pimenteira / chili pepper
+# Convenções: ids em snake_case ASCII; nomes em pt_BR e en; aliases = nomes originais
+# das pastas nos datasets (comparação ignora maiúsculas, acentos e separadores).
+# Identificadores verificados em 2026-12-14: GBIF API, EPPO Global Database, AGROVOC REST.
+schema_version: 1
+
+species:
+  scientific_name: Capsicum annuum L.
+  family: Solanaceae
+  common_name: {pt_BR: Pimenteira, en: Chili pepper}
+  ids:
+    gbif: 2932944
+    eppo: CPSAN
+    agrovoc: c_1288
+    reflora: null # espécie exótica cultivada
+
+tasks:
+  health:
+    description:
+      pt_BR: Diagnóstico fitossanitário a partir de imagens de folhas
+      en: Plant health diagnosis from leaf images
+    classes:
+      - id: healthy
+        category: healthy
+        name: {pt_BR: Folha sadia, en: Healthy leaf}
+        aliases: [Healthy Leaf]
+      - id: bacterial_spot
+        category: biotic
+        agent: Xanthomonas spp.
+        name: {pt_BR: Mancha-bacteriana, en: Bacterial spot}
+        aliases: [Bacterial Spot]
+      - id: cercospora_leaf_spot
+        category: biotic
+        agent: Cercospora spp.
+        name: {pt_BR: Cercosporiose, en: Cercospora leaf spot}
+        aliases: [Cercospora Leaf Spot]
+      - id: leaf_curl
+        category: biotic
+        agrovoc: c_4237
+        name: {pt_BR: Enrolamento foliar (virose), en: Leaf curl (viral)}
+        aliases: [Curl Virus]
+        notes: >-
+          Classe definida pelo sintoma; o dataset não identifica o vírus (provavelmente
+          begomovírus). / Symptom-defined class; the virus is not identified by the dataset.
+      - id: nutrient_deficiency
+        category: abiotic
+        agrovoc: c_4849
+        name: {pt_BR: Deficiência nutricional, en: Nutrient deficiency}
+        aliases: [Nutrition Deficiency]
+      - id: white_spot
+        name: {pt_BR: Mancha-branca, en: White spot}
+        aliases: [White spot]
+        notes: >-
+          Causa não especificada no dataset; categoria deixada em aberto.
+          / Cause not specified by the dataset; category left open.
+
+  phenology:
+    description:
+      pt_BR: Estádio fenológico e condição dos frutos
+      en: Phenological stage and fruit condition
+    classes:
+      - id: flowering
+        category: stage
+        stage: {scale: bbch, code: "60-69"}
+        agrovoc: c_2992
+        name: {pt_BR: Floração, en: Flowering}
+        aliases: [Flower]
+      - id: fruit_green
+        category: stage
+        stage: {scale: bbch, code: "70-79"}
+        name: {pt_BR: Fruto verde, en: Green fruit}
+        aliases: [Green Chili]
+      - id: fruit_ripe
+        category: stage
+        stage: {scale: bbch, code: "80-89"}
+        agrovoc: c_13933
+        name: {pt_BR: Fruto maduro, en: Ripe fruit}
+        aliases: [Red Chili]
+      - id: fruit_dry
+        category: condition
+        name: {pt_BR: Fruto seco, en: Dry fruit}
+        aliases: [Dry chili]
+        notes: Condição, não estádio BBCH. / Condition, not a BBCH stage.
+      - id: fruit_rotten
+        category: condition
+        name: {pt_BR: Fruto podre, en: Rotten fruit}
+        aliases: [Rotten Chili]
+        notes: Condição, não estádio BBCH. / Condition, not a BBCH stage.

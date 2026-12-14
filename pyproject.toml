@@ -51,5 +51,9 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
+[tool.ruff.lint.per-file-ignores]
+# Catálogo de mensagens: frases inteiras são mais fáceis de traduzir sem quebras
+"src/plantpipe/i18n.py" = ["E501"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,50 @@
+# Registro de rótulos — mamoeiro / papaya
+# Identificadores verificados em 2026-12-14: GBIF API, EPPO Global Database, AGROVOC REST.
+schema_version: 1
+
+species:
+  scientific_name: Carica papaya L.
+  family: Caricaceae
+  common_name: {pt_BR: Mamoeiro, en: Papaya}
+  ids:
+    gbif: 2874484
+    eppo: CIAPA
+    agrovoc: c_1323
+    reflora: null
+
+tasks:
+  health:
+    description:
+      pt_BR: Diagnóstico fitossanitário a partir de imagens de folhas
+      en: Plant health diagnosis from leaf images
+    classes:
+      - id: healthy
+        category: healthy
+        name: {pt_BR: Folha sadia, en: Healthy leaf}
+        aliases: [Healthy Leaf]
+      - id: bacterial_blight
+        category: biotic
+        name: {pt_BR: Crestamento bacteriano, en: Bacterial blight}
+        aliases: [Bacterial Blight]
+        notes: Agente não identificado pelo dataset. / Agent not identified by the dataset.
+      - id: insect_hole
+        category: biotic
+        name: {pt_BR: Perfuração por insetos, en: Insect holes}
+        aliases: [Carica Insect Hole]
+      - id: curled_yellow_spot
+        name: {pt_BR: Mancha amarela com enrolamento, en: Curled yellow spot}
+        aliases: [Curled Yellow Spot]
+        notes: >-
+          Sintoma sem causa especificada no dataset. / Symptom with no cause specified by the dataset.
+      - id: yellow_necrotic_spot
+        name: {pt_BR: Mancha necrótica amarela, en: Yellow necrotic spot}
+        aliases: [Yellow Necrotic Spots, Yellow Necrotic Spots Holes]
+        notes: >-
+          Sintoma sem causa especificada no dataset. / Symptom with no cause specified by the dataset.
+      - id: pathogen_symptoms
+        category: biotic
+        name: {pt_BR: Sintomas de patógeno (não especificado), en: Pathogen symptoms (unspecified)}
+        aliases: [Pathogen Symptoms]
+        notes: >-
+          Classe genérica do dataset original; útil como "outra doença".
+          / Generic class in the original dataset; useful as "other disease".

@@ -1,0 +1,17 @@
+# Chili Plant Leaf Disease and Growth Stage Dataset from Bangladesh
+# Fonte canônica / canonical source: Mendeley Data (DOI abaixo / below).
+# Os arquivos abaixo são um espelho no Google Drive, mantido por conveniência de banda;
+# o conteúdo corresponde aos pacotes "Original Dataset" do DOI.
+name: mendeley_chilli
+doi: 10.17632/w9mr3vf56s.1
+license: CC-BY-4.0
+citation: >-
+  Nirob, M. A. S.; Siam, A. K. M. F. K.; Bishshash, P.; Assaduzzaman, M. (2025).
+  Chili Plant Leaf Disease and Growth Stage Dataset from Bangladesh. Mendeley Data, V1.
+files:
+  - filename: Chili Growth Stage Original Dataset.zip
+    gdrive_id: 107VB019B7dHPHuIpsV3zFrVRr9neyRyW
+    sha256: 2066d6d530d875fa975d75214f508c5dfc583cf2ee57b803ab5053250b4abb6d
+  - filename: Chili Leaf Disease Original Dataset.zip
+    gdrive_id: 1WALEnW0SQsYgLZb4D7i2QHfWqHzC_gMY
+    sha256: ccb3e216b58d68c4a365c37863104f5ffd41b12ec8766d9bff5f669cf6cd7c0f
