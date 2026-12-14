@@ -2,7 +2,10 @@
 
 As imagens são decodificadas, convertidas para RGB e redimensionadas para
 ``image_size`` (bilinear, sem preservar proporção), com valores float32 em [0, 255].
-Esse é exatamente o contrato de entrada do modelo exportado (ver model card).
+Opcionalmente (``crop_to_alpha``), imagens com canal alfa — ex.: folhas recortadas
+sobre fundo transparente — são antes cortadas no retângulo dos pixels visíveis,
+preservando detalhes que se perderiam ao reduzir a imagem inteira. Esse é
+exatamente o contrato de entrada do modelo exportado (ver model card).
 """
 
 from __future__ import annotations
@@ -16,9 +19,50 @@ import tensorflow as tf
 from plantpipe.dataset import load_prepared
 
 
-def decode_and_resize(path: tf.Tensor, image_size: int) -> tf.Tensor:
+def _to_rgba(img: tf.Tensor) -> tf.Tensor:
+    """Converte 1, 2, 3 ou 4 canais (uint8) para RGBA; sem alfa, o alfa é 255."""
+    channels = tf.shape(img)[-1]
+    opaque = tf.fill(tf.concat([tf.shape(img)[:-1], [1]], 0), tf.constant(255, img.dtype))
+
+    def gray() -> tf.Tensor:
+        return tf.concat([img[..., :1]] * 3 + [opaque], -1)
+
+    def gray_alpha() -> tf.Tensor:
+        return tf.concat([img[..., :1]] * 3 + [img[..., 1:2]], -1)
+
+    def rgb() -> tf.Tensor:
+        return tf.concat([img[..., :3], opaque], -1)
+
+    return tf.switch_case(
+        tf.clip_by_value(channels, 1, 4) - 1,
+        branch_fns=[gray, gray_alpha, rgb, lambda: img[..., :4]],
+    )
+
+
+def crop_to_alpha(rgba: tf.Tensor, margin: float = 0.02) -> tf.Tensor:
+    """Corta no retângulo dos pixels com alfa > 0 (com margem); devolve RGB."""
+    coords = tf.where(rgba[..., 3] > 0)
+
+    def crop() -> tf.Tensor:
+        h, w = tf.shape(rgba)[0], tf.shape(rgba)[1]
+        lo = tf.cast(tf.reduce_min(coords, 0), tf.int32)
+        hi = tf.cast(tf.reduce_max(coords, 0), tf.int32) + 1
+        pad = tf.cast(tf.cast(tf.maximum(hi - lo, 1), tf.float32) * margin, tf.int32)
+        y0, x0 = tf.maximum(lo[0] - pad[0], 0), tf.maximum(lo[1] - pad[1], 0)
+        y1, x1 = tf.minimum(hi[0] + pad[0], h), tf.minimum(hi[1] + pad[1], w)
+        return rgba[y0:y1, x0:x1, :3]
+
+    return tf.cond(tf.size(coords) > 0, crop, lambda: rgba[..., :3])
+
+
+def decode_and_resize(path: tf.Tensor, image_size: int, crop_alpha: bool = False) -> tf.Tensor:
     raw = tf.io.read_file(path)
-    img = tf.io.decode_image(raw, channels=3, expand_animations=False)
+    if crop_alpha:
+        img = tf.io.decode_image(raw, channels=0, expand_animations=False)
+        img = crop_to_alpha(_to_rgba(img))
+        img.set_shape([None, None, 3])
+    else:
+        img = tf.io.decode_image(raw, channels=3, expand_animations=False)
     img = tf.image.resize(img, (image_size, image_size), method="bilinear")
     return tf.cast(img, tf.float32)
 
@@ -53,11 +97,12 @@ class PreparedDataset:
         shuffle: bool,
         seed: int,
         cache: bool = True,
+        crop_alpha: bool = False,
     ) -> tf.data.Dataset:
         paths, labels, _ = self.split(split)
         ds = tf.data.Dataset.from_tensor_slices((paths, labels))
         ds = ds.map(
-            lambda p, y: (decode_and_resize(p, image_size), y),
+            lambda p, y: (decode_and_resize(p, image_size, crop_alpha), y),
             num_parallel_calls=tf.data.AUTOTUNE,
             deterministic=True,
         )

@@ -109,6 +109,7 @@ def build_model_card(
             "value_range": [0, 255],
             "resize": "bilinear, sem preservar proporção / bilinear, aspect ratio not preserved",
             "exif_orientation": "não aplicada / not applied",
+            "crop_to_alpha": bool(cfg["preprocessing"]["crop_to_alpha"]),
             "normalization": "incluída no modelo / included in the model",
         },
         "output": {
@@ -148,8 +149,9 @@ def train(cfg: dict[str, Any]) -> Path:
     dataset = PreparedDataset(cfg["dataset"])
     tcfg = cfg["training"]
     size, batch, seed = int(cfg["model"]["image_size"]), int(tcfg["batch_size"]), int(cfg["seed"])
-    train_ds = dataset.tf_dataset("train", size, batch, shuffle=True, seed=seed)
-    val_ds = dataset.tf_dataset("val", size, batch, shuffle=False, seed=seed)
+    crop = bool(cfg["preprocessing"]["crop_to_alpha"])
+    train_ds = dataset.tf_dataset("train", size, batch, shuffle=True, seed=seed, crop_alpha=crop)
+    val_ds = dataset.tf_dataset("val", size, batch, shuffle=False, seed=seed, crop_alpha=crop)
 
     t_start = time.perf_counter()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")

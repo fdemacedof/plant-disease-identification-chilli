@@ -187,7 +187,10 @@ def evaluate(
     say("eval_start", model=card["name"], dataset=dataset.meta["name"], split=split, n=len(paths))
 
     model = keras.models.load_model(run_dir / "model.keras")
-    ds = dataset.tf_dataset(split, size, batch_size, shuffle=False, seed=0, cache=False)
+    crop = bool(card["input"].get("crop_to_alpha", False))
+    ds = dataset.tf_dataset(
+        split, size, batch_size, shuffle=False, seed=0, cache=False, crop_alpha=crop
+    )
     n_batches = -(-len(paths) // batch_size)
     with progress.bar(n_batches, t("progress_predict"), unit="lote") as pbar:
 

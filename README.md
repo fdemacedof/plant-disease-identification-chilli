@@ -116,6 +116,7 @@ A saída (`data/prepared/<nome>/`) contém `manifest.csv`, `excluded.csv` (com o
 * Pesos de classe balanceados, semente global, *early stopping* e **checkpoint do melhor `val_loss` entre todos os estágios**.
 * Precisão mista na GPU; o modelo final é exportado em float32.
 * Backbones: `mobilenet_v2`, `mobilenet_v3_small`, `mobilenet_v3_large`, `efficientnet_b0`.
+* `preprocessing.crop_to_alpha`: em imagens com canal alfa (objeto recortado sobre fundo transparente), corta no retângulo do objeto antes de redimensionar; registrado no model card e aplicado por `evaluate` e `predict`.
 * Saída em `runs/<nome>/<data-hora>/`: `config.yaml`, `environment.json` (versões, GPU, commit), `history.csv` (com tempo por época), `model.keras`, `model_card.json` e `eval/`.
 
 ### Avaliação (`plantpipe evaluate`)
@@ -156,6 +157,18 @@ Conjunto de **teste** (nunca visto no treino nem na seleção do modelo), com ra
 * **Fenologia:** o *fine-tuning* piorou a validação já na primeira época; o checkpoint manteve o modelo só com a cabeça treinada (época 9).
 * **Sobreajuste:** acurácia de treino ~99% vs. 92–94% na validação; o aumento de dados e o dropout podem ser ajustados pela configuração.
 * **Reprodutibilidade:** com a mesma semente, execuções repetidas reproduziram as mesmas métricas de teste.
+
+### Outras espécies (dataset de cucurbitáceas e mamão)
+
+Mesmo pipeline, com *fine-tuning* mais profundo (a partir da camada 50, taxa 1e-4) — a única variação que melhorou a validação nos experimentos com a cabaça (57% → 65%). Recortar a folha pelo canal alfa (`preprocessing.crop_to_alpha`) não ajudou nesse dataset, mas a opção fica disponível (desligada por padrão).
+
+| Modelo | Classes | Acurácia (teste) | IC 95% | F1 macro | Top-2 | Treino |
+|---|---|---|---|---|---|---|
+| Cabaça (*Lagenaria siceraria*) | 8 | 58,9% | 50,3%–66,7% | 0,467 | 85,6% | 1 min 03 s |
+| Mamoeiro (*Carica papaya*) | 6 | 68,3% | 55,6%–79,4% | 0,696 | 85,7% | 47 s |
+| Abobrinha (*Cucurbita pepo*) — **só diagnóstico** | 8 | 78,8% | 67,2%–88,7% | 0,598 | 95,5% | 49 s |
+
+**Esses modelos não estão prontos para uso.** A acurácia de *treino* fica abaixo de ~70% (na pimenteira passa de 95%): o modelo não consegue separar as classes nem nos dados que vê, o que aponta para rótulos pouco confiáveis — o mesmo dataset tem centenas de duplicatas e imagens em duas doenças ao mesmo tempo — e para classes visualmente muito próximas (ex.: `alternaria_leaf_blight` × `alternaria_leaf_blight_early` × `fungal_damage`). Várias classes têm apenas 2–6 imagens de teste, o que torna as métricas por classe pouco informativas. O caminho é curadoria dos rótulos (revisão por especialista, fusão de classes ambíguas) ou mais dados, não ajuste de hiperparâmetros.
 
 ### Qualidade dos dados
 

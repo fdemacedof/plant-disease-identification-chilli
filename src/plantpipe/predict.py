@@ -30,15 +30,17 @@ class Predictor:
         )
         self.model = keras.models.load_model(run_dir / "model.keras")
         self.size = int(self.card["input"]["shape"][0])
+        self.crop_alpha = bool(self.card["input"].get("crop_to_alpha", False))
         self.classes: list[dict[str, Any]] = self.card["classes"]
 
     def load_image(self, path: str | Path) -> np.ndarray:
-        """Lê e redimensiona exatamente como no treino (RGB, bilinear, [0, 255])."""
+        """Lê e redimensiona exatamente como no treino (RGB, bilinear, [0, 255],
+        recorte pelo canal alfa se o modelo foi treinado assim)."""
         import tensorflow as tf
 
         from plantpipe.data import decode_and_resize
 
-        return decode_and_resize(tf.constant(str(path)), self.size).numpy()
+        return decode_and_resize(tf.constant(str(path)), self.size, self.crop_alpha).numpy()
 
     def predict(
         self, paths: list[str | Path], top_k: int = 3, batch_size: int = 32

@@ -23,6 +23,10 @@ DEFAULTS: dict[str, Any] = {
         "image_size": 224,
         "dropout": 0.2,
     },
+    "preprocessing": {
+        # Corta imagens com canal alfa no retângulo do objeto antes de redimensionar
+        "crop_to_alpha": False,
+    },
     "augmentation": {
         "flip": "horizontal_and_vertical",
         "rotation": 0.2,

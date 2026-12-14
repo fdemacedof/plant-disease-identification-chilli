@@ -116,6 +116,7 @@ The output (`data/prepared/<name>/`) holds `manifest.csv`, `excluded.csv` (with 
 * Balanced class weights, global seed, early stopping and a **checkpoint of the best `val_loss` across all stages**.
 * Mixed precision on GPU; the final model is exported in float32.
 * Backbones: `mobilenet_v2`, `mobilenet_v3_small`, `mobilenet_v3_large`, `efficientnet_b0`.
+* `preprocessing.crop_to_alpha`: for images with an alpha channel (object cut out on a transparent background), crops to the object's bounding box before resizing; recorded in the model card and applied by `evaluate` and `predict`.
 * Output in `runs/<name>/<timestamp>/`: `config.yaml`, `environment.json` (versions, GPU, commit), `history.csv` (with time per epoch), `model.keras`, `model_card.json` and `eval/`.
 
 ### Evaluation (`plantpipe evaluate`)
@@ -156,6 +157,18 @@ for r in clf.predict(["photo.jpg"]):
 * **Phenology:** fine-tuning made validation worse from its first epoch; the checkpoint kept the head-only model (epoch 9).
 * **Overfitting:** ~99% training accuracy vs. 92–94% on validation; augmentation and dropout can be tuned in the config.
 * **Reproducibility:** with the same seed, repeated runs reproduced the same test metrics.
+
+### Other species (cucurbit and papaya dataset)
+
+Same pipeline, with deeper fine-tuning (from layer 50, learning rate 1e-4) — the only change that improved validation in the bottle gourd experiments (57% → 65%). Cropping the leaf by its alpha channel (`preprocessing.crop_to_alpha`) did not help on this dataset, but the option remains available (off by default).
+
+| Model | Classes | Accuracy (test) | 95% CI | Macro F1 | Top-2 | Training |
+|---|---|---|---|---|---|---|
+| Bottle gourd (*Lagenaria siceraria*) | 8 | 58.9% | 50.3%–66.7% | 0.467 | 85.6% | 1 min 03 s |
+| Papaya (*Carica papaya*) | 6 | 68.3% | 55.6%–79.4% | 0.696 | 85.7% | 47 s |
+| Zucchini (*Cucurbita pepo*) — **diagnostic only** | 8 | 78.8% | 67.2%–88.7% | 0.598 | 95.5% | 49 s |
+
+**These models are not ready for use.** *Training* accuracy stays below ~70% (chili exceeds 95%): the model cannot separate the classes even on the data it sees, which points to unreliable labels — the same dataset has hundreds of duplicates and images filed under two diseases at once — and to visually very close classes (e.g. `alternaria_leaf_blight` vs `alternaria_leaf_blight_early` vs `fungal_damage`). Several classes have only 2–6 test images, so per-class metrics carry little information. The way forward is label curation (expert review, merging ambiguous classes) or more data, not hyperparameter tuning.
 
 ### Data quality
 
