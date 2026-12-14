@@ -56,23 +56,35 @@ O script verifica ao final se o TensorFlow detectou a GPU. **Windows:** `uv sync
 ## Uso rápido
 
 ```bash
-# 1. Baixa e extrai os dados (verifica SHA-256; não baixa de novo)
-uv run plantpipe download configs/sources/mendeley_chilli.yaml
+./setup_env.sh                                   # uma vez: ambiente + verificação da GPU
+source .venv/bin/activate                        # opcional: dispensa o "uv run" abaixo
 
-# 2. Padroniza classes, valida imagens, agrupa e divide treino/validação/teste
+uv run plantpipe list                            # modelos disponíveis e últimos resultados
+uv run plantpipe run capsicum_annuum_health      # dados → preparação → treino → avaliação
+uv run plantpipe predict capsicum_annuum_health foto1.jpg foto2.jpg
+```
+
+`plantpipe run` baixa os dados se necessário, prepara o dataset só quando ele não existe ou mudou, treina e avalia no teste, mostrando barras de progresso com tempo restante. **Entre as etapas ele pergunta se deve continuar** (Enter = sim); responder `n` interrompe e mostra o comando para retomar.
+
+| Opção | Efeito |
+|---|---|
+| `--quick` | Teste rápido do pipeline (1–2 épocas por estágio, ~1 min), salvo em `runs/_quick/` sem substituir o modelo principal |
+| `-y`, `--yes` | Não pergunta entre as etapas (scripts); sem terminal interativo, também não pergunta |
+| `--prepare` | Prepara o dataset de novo mesmo se estiver atualizado (ex.: imagens trocadas na pasta de origem) |
+| `--track mlflow` | Registra também no MLflow |
+| `--set chave=valor` | Sobrescreve a configuração (ex.: `--set training.batch_size=16`) |
+| vários nomes | `plantpipe run capsicum_annuum_health capsicum_annuum_phenology` treina em sequência |
+
+`evaluate` e `predict` aceitam o nome do modelo (usam o treino mais recente) ou a pasta de uma execução.
+
+### Etapas individuais
+
+```bash
+uv run plantpipe download configs/sources/mendeley_chilli.yaml
 uv run plantpipe prepare-dataset configs/datasets/capsicum_annuum_health.yaml
 uv run plantpipe inspect data/prepared/capsicum_annuum_health
-
-# 3. Treina; ao final avalia o conjunto de teste
 uv run plantpipe train configs/train/capsicum_annuum_health.yaml
-uv run plantpipe train configs/train/capsicum_annuum_health.yaml --set training.batch_size=16 --track mlflow
-
-# 4. Avalia (de novo, ou em outro dataset preparado, ex.: fotos próprias)
-uv run plantpipe evaluate runs/capsicum_annuum_health/<data-hora>
-uv run plantpipe evaluate runs/capsicum_annuum_health/<data-hora> --dataset data/prepared/minhas_fotos
-
-# 5. Classifica imagens
-uv run plantpipe predict runs/capsicum_annuum_health/<data-hora> foto1.jpg foto2.jpg [--json]
+uv run plantpipe evaluate capsicum_annuum_health [--dataset data/prepared/minhas_fotos]
 ```
 
 * **Idioma:** mensagens em pt-BR por padrão; inglês com `--lang en`, `PLANTPIPE_LANG=en` ou `LANG=en_*`.
@@ -141,7 +153,7 @@ for r in clf.predict(["foto.jpg"]):
 2. **Registro de rótulos:** copie `labels/capsicum_annuum.yaml` para `labels/<genero_especie>.yaml`. Preencha a espécie e as classes; liste em `aliases` os nomes exatos das pastas. Busque os IDs em [GBIF](https://api.gbif.org/v1/species/match?name=), [EPPO](https://gd.eppo.int) e [AGROVOC](https://agrovoc.fao.org); para espécies nativas, inclua o ID do REFLORA.
 3. **Especificação:** copie `configs/datasets/capsicum_annuum_health.yaml`, ajuste `name`, `source`, `labels` e `task`. Para séries temporais (ex.: fotos a cada 10 min), defina `groups.regex` ou `groups.csv` agrupando por câmera/planta/dia.
 4. **Prepare e revise:** `plantpipe prepare-dataset ...` e `plantpipe inspect ...`. Confira `excluded.csv` e os avisos (classes pequenas, grupos com rótulos mistos).
-5. **Treine:** copie `configs/train/capsicum_annuum_health.yaml`, aponte `dataset` e execute `plantpipe train`. Revise `eval/*/errors.png`.
+5. **Treine:** copie `configs/train/capsicum_annuum_health.yaml` para `configs/train/<nome>.yaml`, ajuste `name`, `dataset` e `dataset_spec`, e execute `plantpipe run <nome>`. Revise `eval/*/errors.png`.
 
 ## Resultados — pimenteira (*Capsicum annuum*)
 

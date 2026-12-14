@@ -13,6 +13,7 @@ from plantpipe.i18n import PlantpipeError
 DEFAULTS: dict[str, Any] = {
     "name": None,
     "dataset": None,
+    "dataset_spec": None,
     "seed": 42,
     "deterministic": False,
     "output_dir": "runs",

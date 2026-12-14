@@ -172,6 +172,84 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "pt_BR": "Época {epoch}/{total} [{stage}] acurácia {acc} | validação: acurácia {val_acc}, perda {val_loss}",
         "en": "Epoch {epoch}/{total} [{stage}] accuracy {acc} | validation: accuracy {val_acc}, loss {val_loss}",
     },
+    # --- fluxo completo (run / list) ---
+    "unknown_model": {
+        "pt_BR": "modelo '{name}' não encontrado em configs/train. Disponíveis: {available}",
+        "en": "model '{name}' not found in configs/train. Available: {available}",
+    },
+    "no_runs": {
+        "pt_BR": "nenhum treino encontrado para '{name}'. Rode: plantpipe run {name}",
+        "en": "no training run found for '{name}'. Run: plantpipe run {name}",
+    },
+    "dataset_spec_missing": {
+        "pt_BR": "o dataset {dataset} não existe e a configuração não tem 'dataset_spec' para prepará-lo.",
+        "en": "dataset {dataset} does not exist and the config has no 'dataset_spec' to prepare it.",
+    },
+    "run_label_data": {"pt_BR": "dados", "en": "data"},
+    "run_label_train": {"pt_BR": "treino", "en": "training"},
+    "run_label_eval": {"pt_BR": "avaliação no teste", "en": "test evaluation"},
+    "confirm_suffix": {"pt_BR": " [S/n] ", "en": " [Y/n] "},
+    "confirm_train": {
+        "pt_BR": "Dados prontos. Iniciar o treino de '{name}'?",
+        "en": "Data ready. Start training '{name}'?",
+    },
+    "confirm_eval": {
+        "pt_BR": "Treino concluído. Avaliar no conjunto de teste?",
+        "en": "Training finished. Evaluate on the test set?",
+    },
+    "run_stopped": {
+        "pt_BR": "Interrompido. Para continuar depois: {cmd}",
+        "en": "Stopped. To continue later: {cmd}",
+    },
+    "label_source": {"pt_BR": "origem", "en": "source"},
+    "label_groups": {"pt_BR": "grupos", "en": "groups"},
+    "label_bursts": {"pt_BR": "rajadas", "en": "burst links"},
+    "label_near_dups": {"pt_BR": "quase-duplicatas", "en": "near-duplicates"},
+    "label_excluded": {"pt_BR": "excluídas", "en": "excluded"},
+    "run_step": {
+        "pt_BR": "━━ [{step}/{total}] {what} · {name}",
+        "en": "━━ [{step}/{total}] {what} · {name}",
+    },
+    "run_dataset_ready": {
+        "pt_BR": "Dataset '{name}' já preparado e atualizado.",
+        "en": "Dataset '{name}' already prepared and up to date.",
+    },
+    "run_dataset_prepare": {
+        "pt_BR": "Preparando o dataset '{name}' (motivo: {reason})...",
+        "en": "Preparing dataset '{name}' (reason: {reason})...",
+    },
+    "run_done": {
+        "pt_BR": "━━ ✔ {name} concluído em {duration}",
+        "en": "━━ ✔ {name} finished in {duration}",
+    },
+    "run_test": {
+        "pt_BR": "   Teste: acurácia {acc} (IC 95%: {lo}–{hi}), F1 macro {f1}",
+        "en": "   Test: accuracy {acc} (95% CI: {lo}–{hi}), macro F1 {f1}",
+    },
+    "run_model": {"pt_BR": "   Modelo e relatórios: {path}", "en": "   Model and reports: {path}"},
+    "run_next": {
+        "pt_BR": "   Próximo passo: plantpipe predict {name} <imagens...>",
+        "en": "   Next step: plantpipe predict {name} <images...>",
+    },
+    "run_quick_note": {
+        "pt_BR": "   Execução rápida (--quick): só para testar o pipeline; não substitui o modelo principal.",
+        "en": "   Quick run (--quick): only for testing the pipeline; it does not replace the main model.",
+    },
+    "list_header": {
+        "pt_BR": "Modelos disponíveis (configs/train):",
+        "en": "Available models (configs/train):",
+    },
+    "list_columns": {
+        "pt_BR": "modelo|dataset|último treino|teste",
+        "en": "model|dataset|latest run|test",
+    },
+    "list_status_ready": {"pt_BR": "pronto", "en": "ready"},
+    "list_status_missing": {"pt_BR": "não preparado", "en": "not prepared"},
+    "list_status_stale": {"pt_BR": "desatualizado", "en": "stale"},
+    "list_hint": {
+        "pt_BR": "Treinar: plantpipe run <modelo>   ·   teste rápido: plantpipe run <modelo> --quick",
+        "en": "Train: plantpipe run <model>   ·   quick test: plantpipe run <model> --quick",
+    },
     # --- divisão ---
     "split_invalid_ratios": {
         "pt_BR": "proporções de divisão inválidas {ratios}: devem ser >= 0, somar 1 e ter treino e validação > 0.",

@@ -5,6 +5,9 @@
 # Valores omitidos usam os padrões de src/plantpipe/config.py / omitted values use the defaults.
 name: cucurbita_pepo_health
 dataset: data/prepared/cucurbita_pepo_health
+# Especificação usada por 'plantpipe run' para preparar o dataset quando necessário
+# Spec used by 'plantpipe run' to prepare the dataset when needed
+dataset_spec: configs/datasets/cucurbita_pepo_health.yaml
 seed: 42
 
 model:

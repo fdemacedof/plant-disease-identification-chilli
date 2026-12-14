@@ -2,6 +2,8 @@
 name: capsicum_annuum_health
 source: "data/raw/mendeley_chilli/Chili Leaf Disease Original Dataset"
 labels: labels/capsicum_annuum.yaml
+# Fonte dos dados, baixada automaticamente por 'plantpipe run' / data source fetched by 'plantpipe run'
+download: configs/sources/mendeley_chilli.yaml
 task: health
 # Pastas a ignorar (nomes originais) / folders to skip (original names)
 ignore_folders: []

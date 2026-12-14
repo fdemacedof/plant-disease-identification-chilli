@@ -75,6 +75,7 @@ class DatasetSpec:
         default_factory=lambda: {"train": 0.7, "val": 0.15, "test": 0.15}
     )
     seed: int = 42
+    download: Path | None = None  # configs/sources/<fonte>.yaml (opcional)
     raw: dict[str, Any] = field(default_factory=dict)
 
 
@@ -114,6 +115,7 @@ def load_spec(path: str | Path, base_dir: Path | None = None) -> DatasetSpec:
         time_sources=tuple(timecfg.get("sources", ("exif", "filename"))),
         time_max_gap_seconds=float(timecfg.get("max_gap_seconds", 3.0)),
         seed=seed,
+        download=(base / raw["download"]).resolve() if raw.get("download") else None,
         raw=raw,
     )
     if split:
@@ -520,6 +522,7 @@ def prepare(spec: DatasetSpec, out_root: Path, workers: int | None = None) -> Pa
         "excluded": len(excluded),
         "manifest_sha256": hashlib.sha256((out / "manifest.csv").read_bytes()).hexdigest(),
         "spec": spec.raw,
+        "spec_sha256": hashlib.sha256(spec.path.read_bytes()).hexdigest(),
     }
     (out / "dataset.yaml").write_text(
         yaml.safe_dump(meta, sort_keys=False, allow_unicode=True), encoding="utf-8"

@@ -56,23 +56,35 @@ The script ends by checking whether TensorFlow sees the GPU. **Windows:** `uv sy
 ## Quick start
 
 ```bash
-# 1. Download and extract the data (SHA-256 checked; never re-downloads)
-uv run plantpipe --lang en download configs/sources/mendeley_chilli.yaml
+./setup_env.sh --lang en                         # once: environment + GPU check
+source .venv/bin/activate                        # optional: drops the "uv run" below
 
-# 2. Standardize classes, validate images, group and split train/val/test
+uv run plantpipe --lang en list                  # available models and latest results
+uv run plantpipe --lang en run capsicum_annuum_health   # data → preparation → training → evaluation
+uv run plantpipe --lang en predict capsicum_annuum_health photo1.jpg photo2.jpg
+```
+
+`plantpipe run` downloads the data if needed, prepares the dataset only when it is missing or has changed, trains and evaluates on the test set, with progress bars showing time remaining. **Between steps it asks whether to continue** (Enter = yes); answering `n` stops and prints the command to resume.
+
+| Option | Effect |
+|---|---|
+| `--quick` | Quick pipeline test (1–2 epochs per stage, ~1 min), saved under `runs/_quick/` without replacing the main model |
+| `-y`, `--yes` | Do not ask between steps (scripts); without an interactive terminal it never asks either |
+| `--prepare` | Re-prepare the dataset even if up to date (e.g. images changed in the source folder) |
+| `--track mlflow` | Also log to MLflow |
+| `--set key=value` | Override the config (e.g. `--set training.batch_size=16`) |
+| several names | `plantpipe run capsicum_annuum_health capsicum_annuum_phenology` trains them in sequence |
+
+`evaluate` and `predict` accept the model name (using the latest run) or a run folder.
+
+### Individual steps
+
+```bash
+uv run plantpipe --lang en download configs/sources/mendeley_chilli.yaml
 uv run plantpipe --lang en prepare-dataset configs/datasets/capsicum_annuum_health.yaml
 uv run plantpipe --lang en inspect data/prepared/capsicum_annuum_health
-
-# 3. Train; the test set is evaluated at the end
 uv run plantpipe --lang en train configs/train/capsicum_annuum_health.yaml
-uv run plantpipe --lang en train configs/train/capsicum_annuum_health.yaml --set training.batch_size=16 --track mlflow
-
-# 4. Evaluate (again, or on another prepared dataset, e.g. your own photos)
-uv run plantpipe --lang en evaluate runs/capsicum_annuum_health/<timestamp>
-uv run plantpipe --lang en evaluate runs/capsicum_annuum_health/<timestamp> --dataset data/prepared/my_photos
-
-# 5. Classify images
-uv run plantpipe --lang en predict runs/capsicum_annuum_health/<timestamp> photo1.jpg photo2.jpg [--json]
+uv run plantpipe --lang en evaluate capsicum_annuum_health [--dataset data/prepared/my_photos]
 ```
 
 * **Language:** messages default to pt-BR; English with `--lang en`, `PLANTPIPE_LANG=en` or `LANG=en_*`.
@@ -141,7 +153,7 @@ for r in clf.predict(["photo.jpg"]):
 2. **Label registry:** copy `labels/capsicum_annuum.yaml` to `labels/<genus_species>.yaml`. Fill in the species and classes; list the exact folder names under `aliases`. Look up IDs in [GBIF](https://api.gbif.org/v1/species/match?name=), [EPPO](https://gd.eppo.int) and [AGROVOC](https://agrovoc.fao.org); for native Brazilian species, add the REFLORA ID.
 3. **Spec:** copy `configs/datasets/capsicum_annuum_health.yaml` and set `name`, `source`, `labels` and `task`. For time series (e.g. a photo every 10 min), set `groups.regex` or `groups.csv` to group by camera/plant/day.
 4. **Prepare and review:** `plantpipe prepare-dataset ...` and `plantpipe inspect ...`. Check `excluded.csv` and the warnings (small classes, groups with mixed labels).
-5. **Train:** copy `configs/train/capsicum_annuum_health.yaml`, point `dataset` to it and run `plantpipe train`. Review `eval/*/errors.png`.
+5. **Train:** copy `configs/train/capsicum_annuum_health.yaml` to `configs/train/<name>.yaml`, set `name`, `dataset` and `dataset_spec`, and run `plantpipe run <name>`. Review `eval/*/errors.png`.
 
 ## Results — chili pepper (*Capsicum annuum*)
 
