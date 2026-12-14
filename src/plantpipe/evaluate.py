@@ -160,9 +160,9 @@ def evaluate(
     from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
     from plantpipe.data import PreparedDataset
+    from plantpipe.train import enable_gpu_memory_growth
 
-    for gpu in tf.config.list_physical_devices("GPU"):
-        tf.config.experimental.set_memory_growth(gpu, True)
+    enable_gpu_memory_growth(tf)
 
     run_dir = Path(run_dir)
     card_path = run_dir / "model_card.json"

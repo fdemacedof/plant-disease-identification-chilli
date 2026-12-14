@@ -65,13 +65,22 @@ def _environment(tf: Any, keras: Any) -> dict[str, Any]:
     }
 
 
+def enable_gpu_memory_growth(tf: Any) -> None:
+    """Aloca memória da GPU sob demanda. Só é possível antes de o TensorFlow inicializar
+    a GPU; se já foi inicializada (ex.: notebook que já fez predições), mantém como está."""
+    for gpu in tf.config.list_physical_devices("GPU"):
+        try:
+            tf.config.experimental.set_memory_growth(gpu, True)
+        except RuntimeError:
+            pass
+
+
 def _setup_tensorflow(cfg: dict[str, Any]) -> tuple[Any, Any]:
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
     import keras
     import tensorflow as tf
 
-    for gpu in tf.config.list_physical_devices("GPU"):
-        tf.config.experimental.set_memory_growth(gpu, True)
+    enable_gpu_memory_growth(tf)
     keras.utils.set_random_seed(int(cfg["seed"]))
     if cfg.get("deterministic"):
         tf.config.experimental.enable_op_determinism()
