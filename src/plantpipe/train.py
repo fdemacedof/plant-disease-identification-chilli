@@ -15,6 +15,7 @@ import json
 import os
 import platform
 import subprocess
+import time
 import warnings
 from datetime import datetime, timezone
 from pathlib import Path
@@ -150,6 +151,7 @@ def train(cfg: dict[str, Any]) -> Path:
     train_ds = dataset.tf_dataset("train", size, batch, shuffle=True, seed=seed)
     val_ds = dataset.tf_dataset("val", size, batch, shuffle=False, seed=seed)
 
+    t_start = time.perf_counter()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir = Path(cfg["output_dir"]) / cfg["name"] / stamp
     run_dir.mkdir(parents=True, exist_ok=False)
@@ -187,6 +189,7 @@ def train(cfg: dict[str, Any]) -> Path:
             self.batches = None
 
         def on_epoch_begin(self, epoch: int, logs: dict[str, float] | None = None) -> None:
+            self.t0 = time.perf_counter()
             self.batches = progress.bar(
                 self.params.get("steps"), t("progress_batches", epoch=epoch + 1), leave=False
             )
@@ -199,7 +202,10 @@ def train(cfg: dict[str, Any]) -> Path:
         def on_epoch_end(self, epoch: int, logs: dict[str, float] | None = None) -> None:
             self.batches.close()
             logs = {k: float(v) for k, v in (logs or {}).items()}
-            history_rows.append({"epoch": epoch + 1, "stage": self.stage, **logs})
+            seconds = round(time.perf_counter() - self.t0, 2)
+            history_rows.append(
+                {"epoch": epoch + 1, "stage": self.stage, **logs, "seconds": seconds}
+            )
             tracker.log_metrics(logs, step=epoch + 1)
             overall.update(1)
             overall.set_postfix(
@@ -294,9 +300,15 @@ def train(cfg: dict[str, Any]) -> Path:
         checkpoint.unlink(missing_ok=True)
 
         _write_history(run_dir / "history.csv", history_rows)
+        train_seconds = round(time.perf_counter() - t_start, 1)
         metrics = {
             "selection": {"monitor": monitor, "best_epoch": best_epoch, "value": best_value},
             "val": {"loss": float(val_loss), "accuracy": float(val_acc)},
+            "timing": {
+                "train_seconds": train_seconds,
+                "epochs_run": epoch_offset,
+                "seconds_per_epoch": [r["seconds"] for r in history_rows],
+            },
         }
         (run_dir / "model_card.json").write_text(
             json.dumps(build_model_card(cfg, dataset, metrics, env), indent=2, ensure_ascii=False),
@@ -308,6 +320,7 @@ def train(cfg: dict[str, Any]) -> Path:
             epoch=best_epoch,
             acc=f"{val_acc:.4f}",
             loss=f"{val_loss:.4f}",
+            duration=_fmt_duration(train_seconds),
         )
         if cfg.get("evaluate_after_training", True) and len(dataset.split("test")[0]):
             from plantpipe.evaluate import evaluate
@@ -321,6 +334,11 @@ def train(cfg: dict[str, Any]) -> Path:
         if history_rows and not (run_dir / "history.csv").exists():
             _write_history(run_dir / "history.csv", history_rows)
         tracker.finish(run_dir, status)
+
+
+def _fmt_duration(seconds: float) -> str:
+    minutes, sec = divmod(int(round(seconds)), 60)
+    return f"{minutes}min{sec:02d}s" if minutes else f"{sec}s"
 
 
 def test_metrics_for_tracking(report: dict[str, Any]) -> dict[str, float]:

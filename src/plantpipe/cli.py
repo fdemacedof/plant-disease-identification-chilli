@@ -87,6 +87,22 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_predict(args: argparse.Namespace) -> int:
+    import json as _json
+
+    from plantpipe.predict import Predictor
+
+    clf = Predictor(args.run)
+    lang = "en" if get_language() == "en" else "pt_BR"
+    results = clf.predict(args.images, top_k=args.top_k)
+    if args.json:
+        print(_json.dumps(results, indent=2, ensure_ascii=False))
+        return 0
+    for r in results:
+        print(f"{r['path']}: {r['name'][lang]} [{r['class_id']}] {r['confidence']:.1%}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     h = _help
     parser = argparse.ArgumentParser(
@@ -181,6 +197,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--split", default="test", choices=["train", "val", "test"])
     p.add_argument("--batch-size", type=int, default=32)
     p.set_defaults(func=_cmd_evaluate)
+
+    p = sub.add_parser("predict", help=h("classifica imagens", "classify images"))
+    p.add_argument("run", help=h("pasta da execução", "run folder"))
+    p.add_argument("images", nargs="+", help=h("arquivos de imagem", "image files"))
+    p.add_argument("--top-k", type=int, default=3)
+    p.add_argument("--json", action="store_true", help=h("saída em JSON", "JSON output"))
+    p.set_defaults(func=_cmd_predict)
     return parser
 
 

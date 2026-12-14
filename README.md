@@ -1,113 +1,200 @@
+# plantpipe — Saúde e Fenologia de Plantas por Imagem
 
-# Identificação de Doenças e Fenologia em Pimenteiras (Chili)
+*[English version](README.en.md)*
 
-Este projeto apresenta uma solução de Visão Computacional baseada em Deep Learning para o monitoramento automatizado de pimenteiras (*Capsicum annuum*). O objetivo principal é desenvolver um sistema capaz de realizar duas tarefas críticas para a gestão agrícola:
+Pipeline de treinamento para classificação de imagens de plantas em duas tarefas:
 
-1.  **Diagnóstico Fitossanitário:** Identificação automática de doenças foliares, permitindo intervenção rápida e redução de perdas.
-2.  **Monitoramento Fenológico:** Classificação precisa dos estágios de crescimento e maturação dos frutos, essencial para a previsão de colheita.
+1. **Diagnóstico fitossanitário:** identificação de doenças e distúrbios foliares.
+2. **Monitoramento fenológico:** estádios de desenvolvimento e condição dos frutos.
 
-A implementação utiliza a arquitetura **MobileNetV2** via Transfer Learning, priorizando eficiência computacional e precisão. O pipeline foi estruturado para ser agnóstico ao ambiente de execução, garantindo reprodutibilidade tanto em máquinas locais quanto em servidores de nuvem.
+O pipeline recebe um dataset no formato "uma pasta por classe", padroniza as classes segundo um registro científico de rótulos, valida e divide os dados sem vazamento, treina um modelo (MobileNetV2 por padrão, via *transfer learning*), avalia no conjunto de teste e entrega um arquivo `.keras` acompanhado de um *model card* com tudo o que é necessário para integrá-lo a outros sistemas.
 
-## Arquitetura do Projeto
-
-A organização do repositório segue princípios de engenharia de software para separar dados, modelos e código:
+O primeiro caso de uso é a pimenteira (*Capsicum annuum*). Já há registros de rótulos e especificações para cabaça, abobrinha e mamoeiro; o pipeline é genérico para novas espécies.
 
 ```text
-├── data/                   # Datasets locais (baixados automaticamente, ignorados pelo Git)
-├── models/                 # Modelos treinados (.keras, ignorados pelo Git)
-├── src/plantpipe/          # Pacote Python do pipeline de treinamento
-├── train_models.ipynb      # Notebook de treino e avaliação (será convertido em exemplo)
-├── pyproject.toml          # Metadados e dependências do projeto
-├── uv.lock                 # Versões exatas de todas as dependências (reprodutibilidade)
-├── setup_env.sh            # Configuração automática do ambiente (Linux/macOS)
-└── README.md               # Documentação técnica
+download → prepare-dataset → train → evaluate → predict
+            (registro de     (estágios,  (teste, IC    (model card,
+             rótulos, grupos, checkpoint,  por grupos,   integração)
+             divisão)         MLflow)      relatórios)
 ```
 
-## Configuração e Execução
+## Estrutura do repositório
 
-As dependências são gerenciadas com [uv](https://docs.astral.sh/uv/), que instala a versão correta do Python e reproduz exatamente as versões registradas em `uv.lock`.
+```text
+├── src/plantpipe/          # Pacote Python (CLI: plantpipe)
+├── configs/
+│   ├── sources/            # Onde e como baixar cada dataset (URL, SHA-256, licença)
+│   ├── datasets/           # Especificação de preparação de cada dataset
+│   └── train/              # Configuração de treino de cada modelo
+├── labels/                 # Registros de rótulos por espécie (ids, nomes pt-BR/en, metadados)
+├── tests/                  # Testes automatizados (pytest)
+├── train_models.ipynb      # Exemplo do pipeline completo em Python
+├── data/                   # Dados brutos e preparados (ignorado pelo Git)
+├── runs/                   # Execuções de treino: modelos e relatórios (ignorado pelo Git)
+├── pyproject.toml / uv.lock
+└── setup_env.sh
+```
 
-### Pré-requisitos
-* [uv](https://docs.astral.sh/uv/getting-started/installation/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
-* Git
-* Opcional: GPU NVIDIA com driver recente (as bibliotecas CUDA são instaladas pelo próprio uv, apenas no Linux)
+## Instalação
 
-### Instalação
+As dependências são gerenciadas com [uv](https://docs.astral.sh/uv/), que instala a versão correta do Python (3.12) e reproduz exatamente as versões registradas em `uv.lock`.
 
-1.  **Clonar o repositório:**
-    ```bash
-    git clone https://github.com/seu-usuario/plant-disease-identification.git
-    cd plant-disease-identification
-    ```
+**Pré-requisitos:** [uv](https://docs.astral.sh/uv/getting-started/installation/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`), Git e, opcionalmente, uma GPU NVIDIA com driver recente — as bibliotecas CUDA são instaladas pelo próprio uv (apenas no Linux).
 
-2.  **Configurar o ambiente:**
+```bash
+git clone https://github.com/seu-usuario/plant-disease-identification.git
+cd plant-disease-identification
+./setup_env.sh              # ambiente + ferramentas de desenvolvimento e notebook
+./setup_env.sh --mlflow     # inclui o rastreamento de experimentos com MLflow
+./setup_env.sh --kernel     # registra o kernel Jupyter "Python (plantpipe)"
+```
 
-    **Linux / macOS:**
-    ```bash
-    ./setup_env.sh              # ambiente base + ferramentas de desenvolvimento e notebook
-    ./setup_env.sh --mlflow     # inclui o rastreamento de experimentos com MLflow
-    ./setup_env.sh --kernel     # registra o kernel Jupyter "Python (plantpipe)"
-    ```
-    O script verifica ao final se o TensorFlow detectou a GPU. Mensagens em inglês: `--lang en`.
+O script verifica ao final se o TensorFlow detectou a GPU. **Windows:** `uv sync --all-groups`; o TensorFlow não oferece GPU nativa no Windows — use o WSL2 para treinar com GPU.
 
-    **Windows (PowerShell):**
-    ```powershell
-    uv sync --all-groups
-    uv run python -m ipykernel install --user --name=plantpipe --display-name "Python (plantpipe)"
-    ```
-    *O TensorFlow não oferece suporte nativo a GPU no Windows; use o WSL2 para treinar com GPU.*
+> O TensorFlow está fixado em 2.20: no pacote 2.21 a GPU não é detectada sem configurar `LD_LIBRARY_PATH` manualmente (falta o caminho da cuSOLVER no RPATH).
 
-3.  **Executar o treinamento:**
-    Abra `train_models.ipynb` no VS Code (ou com `uv run --with jupyterlab jupyter lab`) e selecione o kernel **"Python (plantpipe)"** ou o ambiente `.venv`.
+## Uso rápido
 
-    *Nota: o notebook verifica a existência dos dados e realiza o download automaticamente na primeira execução.*
+```bash
+# 1. Baixa e extrai os dados (verifica SHA-256; não baixa de novo)
+uv run plantpipe download configs/sources/mendeley_chilli.yaml
 
-## Metodologia
+# 2. Padroniza classes, valida imagens, agrupa e divide treino/validação/teste
+uv run plantpipe prepare-dataset configs/datasets/capsicum_annuum_health.yaml
+uv run plantpipe inspect data/prepared/capsicum_annuum_health
 
-A abordagem técnica baseia-se em **Transfer Learning** para aproveitar a extração de características visuais pré-treinadas em grandes bases de dados (ImageNet):
+# 3. Treina; ao final avalia o conjunto de teste
+uv run plantpipe train configs/train/capsicum_annuum_health.yaml
+uv run plantpipe train configs/train/capsicum_annuum_health.yaml --set training.batch_size=16 --track mlflow
 
-1.  **Modelo Base:** MobileNetV2 (inicialmente com pesos congelados).
-2.  **Fine-Tuning:** Descongelamento seletivo das camadas superiores para refinar os pesos especificamente para as texturas de folhas e frutos de pimenteira.
-3.  **Otimização de Pipeline:** Utilização de `tf.data.AUTOTUNE` com estratégias de *Caching* e *Prefetching* para eliminar gargalos de I/O durante o treinamento.
+# 4. Avalia (de novo, ou em outro dataset preparado, ex.: fotos próprias)
+uv run plantpipe evaluate runs/capsicum_annuum_health/<data-hora>
+uv run plantpipe evaluate runs/capsicum_annuum_health/<data-hora> --dataset data/prepared/minhas_fotos
 
-## Análise de Resultados
+# 5. Classifica imagens
+uv run plantpipe predict runs/capsicum_annuum_health/<data-hora> foto1.jpg foto2.jpg [--json]
+```
 
-As tabelas abaixo apresentam o desempenho detalhado dos modelos no conjunto de validação.
+* **Idioma:** mensagens em pt-BR por padrão; inglês com `--lang en`, `PLANTPIPE_LANG=en` ou `LANG=en_*`.
+* **Progresso:** em terminais, barras com tempo restante estimado; em logs, uma linha por época (`PLANTPIPE_PROGRESS=0/1` força).
+* **MLflow:** `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+* **Notebook:** `train_models.ipynb` executa o mesmo pipeline pela API Python.
 
-### 1. Modelo de Saúde (Doenças)
-* **Acurácia Global:** 90%
+## Como funciona
 
-| Classe | Precision | Recall | F1-Score | Suporte |
-| :--- | :--- | :--- | :--- | :--- |
-| **Bacterial Spot** | 0.95 | 0.56 | 0.71 | 32 |
-| **Cercospora Leaf Spot** | 0.88 | 0.85 | 0.87 | 27 |
-| **Curl Virus** | 0.98 | 0.97 | 0.97 | 100 |
-| **Healthy Leaf** | 0.90 | 0.96 | 0.92 | 90 |
-| **Nutrition Deficiency** | 0.81 | 0.99 | 0.89 | 88 |
-| **White Spot** | 1.00 | 0.71 | 0.83 | 34 |
-| *Macro Avg* | 0.92 | 0.84 | 0.87 | 371 |
-| *Weighted Avg* | 0.91 | 0.90 | 0.90 | 371 |
+### Registro de rótulos (`labels/<espécie>.yaml`)
 
-**Análise:** O modelo demonstrou alta robustez na detecção de viroses (*Curl Virus*) e deficiências nutricionais. Observou-se um comportamento conservador na identificação de *Bacterial Spot* (Recall de 0.56), indicando uma oportunidade para refinamento futuro no balanceamento desta classe específica.
+Cada classe tem um **id** curto em `snake_case` ASCII (usado nas pastas, no modelo e no model card), **nomes em pt-BR e inglês**, **aliases** (os nomes originais das pastas nos datasets) e metadados científicos opcionais. A estrutura segue referências usadas pela Embrapa e por bases internacionais:
 
-### 2. Modelo de Fenologia (Estágios de Crescimento)
-* **Acurácia Global:** 98%
+| Campo | Referência |
+|---|---|
+| Espécie (`scientific_name`, `ids`) | Nome binomial; IDs [GBIF](https://www.gbif.org), [EPPO](https://gd.eppo.int), [AGROVOC](https://agrovoc.fao.org) e, para espécies nativas, [Flora e Funga do Brasil (REFLORA)](https://floradobrasil.jbrj.gov.br) |
+| Estádio (`stage: {scale, code}`) | Escala **BBCH** por padrão; aceita escalas específicas da cultura (como a Embrapa faz para feijão e milho) |
+| Agente causal (`agent`) | Nome científico do patógeno, quando o dataset o identifica (padrão do Agrofit/MAPA) |
+| Conceito (`agrovoc`) | URI do AGROVOC/Agrotermos, com termos oficiais em pt-BR |
+| Categoria (`category`) | `healthy`, `biotic`, `abiotic`, `stage` ou `condition` |
 
-| Classe | Precision | Recall | F1-Score | Suporte |
-| :--- | :--- | :--- | :--- | :--- |
-| **Dry chili** | 1.00 | 1.00 | 1.00 | 76 |
-| **Flower** | 1.00 | 1.00 | 1.00 | 75 |
-| **Green Chili** | 1.00 | 0.95 | 0.97 | 59 |
-| **Red Chili** | 0.93 | 0.97 | 0.95 | 39 |
-| **Rotten Chili** | 0.96 | 0.97 | 0.96 | 93 |
-| *Macro Avg* | 0.98 | 0.98 | 0.98 | 342 |
-| *Weighted Avg* | 0.98 | 0.98 | 0.98 | 342 |
+Os IDs foram verificados nas APIs do GBIF, EPPO e AGROVOC. A comparação entre pastas e aliases ignora maiúsculas, acentos e separadores (`White spot` = `White_Spot`); uma pasta sem correspondência interrompe a preparação, com sugestão do id mais parecido — sugestões nunca são aplicadas automaticamente.
 
-**Análise:** A distinção entre os estágios vegetativos e reprodutivos apresentou precisão quase perfeita, com métricas acima de 95% para todas as classes, validando a eficácia da arquitetura escolhida para a tarefa de monitoramento de maturação.
+### Preparação (`plantpipe prepare-dataset`)
+
+1. **Validação:** cada imagem é decodificada por completo; arquivos corrompidos ou em formatos não suportados pelo TensorFlow são excluídos.
+2. **Duplicatas e conflitos:** cópias exatas (SHA-256) na mesma classe são removidas; a mesma imagem — exata ou quase idêntica (dHash de 256 bits, distância ≤ 10) — em classes diferentes é **excluída como conflito de rótulo**.
+3. **Grupos contra vazamento:** imagens que precisam ficar na mesma divisão são unidas em grupos:
+   * **rajadas** — fotos do mesmo relógio (EXIF ou nome `AAAAMMDD_HHMMSS`) com até 3 s de intervalo;
+   * **cópias quase idênticas** (dHash);
+   * **grupos explícitos** por regex no caminho ou por CSV (ex.: câmera, planta, dia — essencial para séries temporais).
+4. **Divisão** treino/validação/teste (70/15/15 por padrão) estratificada por classe sem separar grupos, com semente fixa.
+
+A saída (`data/prepared/<nome>/`) contém `manifest.csv`, `excluded.csv` (com o motivo de cada exclusão) e `dataset.yaml`. As imagens não são copiadas.
+
+> **Por que agrupar?** Na pimenteira, 64% das fotos consecutivas foram tiradas com menos de 1 s de intervalo — são a mesma folha. Uma divisão aleatória coloca quase-cópias no treino e no teste e infla as métricas. As 1.842 imagens de doenças formam apenas 477 grupos independentes.
+
+### Treino (`plantpipe train`)
+
+* Estágios configuráveis: cabeça com backbone congelado → *fine-tuning* a partir de uma camada (BatchNorm sempre congelado).
+* Pesos de classe balanceados, semente global, *early stopping* e **checkpoint do melhor `val_loss` entre todos os estágios**.
+* Precisão mista na GPU; o modelo final é exportado em float32.
+* Backbones: `mobilenet_v2`, `mobilenet_v3_small`, `mobilenet_v3_large`, `efficientnet_b0`.
+* Saída em `runs/<nome>/<data-hora>/`: `config.yaml`, `environment.json` (versões, GPU, commit), `history.csv` (com tempo por época), `model.keras`, `model_card.json` e `eval/`.
+
+### Avaliação (`plantpipe evaluate`)
+
+Acurácia, acurácia balanceada, F1 macro/ponderado, top-2 e **intervalo de confiança de 95% por bootstrap de grupos** — imagens da mesma rajada não são tratadas como independentes. Gera matriz de confusão (CSV e PNG), métricas por classe, todas as predições e uma grade com os erros mais confiantes (útil para revisar rótulos).
+
+### Integração (`model_card.json` e `Predictor`)
+
+O model card define o contrato do modelo: entrada RGB 224×224 em float32 com valores 0–255 (normalização inclusa no modelo; redimensionamento bilinear sem preservar proporção; orientação EXIF não aplicada), saída softmax e a lista ordenada de classes com nomes bilíngues e metadados. Em Python:
+
+```python
+from plantpipe.predict import Predictor
+
+clf = Predictor("runs/capsicum_annuum_health/20261214-135459")
+for r in clf.predict(["foto.jpg"]):
+    print(r["class_id"], r["name"]["pt_BR"], r["confidence"])
+```
+
+## Adicionando uma nova espécie
+
+1. **Dados:** coloque as imagens em `data/raw/<fonte>/` no formato uma pasta por classe (subpastas aninhadas são aceitas). Para baixar automaticamente, crie `configs/sources/<fonte>.yaml` (veja o da pimenteira).
+2. **Registro de rótulos:** copie `labels/capsicum_annuum.yaml` para `labels/<genero_especie>.yaml`. Preencha a espécie e as classes; liste em `aliases` os nomes exatos das pastas. Busque os IDs em [GBIF](https://api.gbif.org/v1/species/match?name=), [EPPO](https://gd.eppo.int) e [AGROVOC](https://agrovoc.fao.org); para espécies nativas, inclua o ID do REFLORA.
+3. **Especificação:** copie `configs/datasets/capsicum_annuum_health.yaml`, ajuste `name`, `source`, `labels` e `task`. Para séries temporais (ex.: fotos a cada 10 min), defina `groups.regex` ou `groups.csv` agrupando por câmera/planta/dia.
+4. **Prepare e revise:** `plantpipe prepare-dataset ...` e `plantpipe inspect ...`. Confira `excluded.csv` e os avisos (classes pequenas, grupos com rótulos mistos).
+5. **Treine:** copie `configs/train/capsicum_annuum_health.yaml`, aponte `dataset` e execute `plantpipe train`. Revise `eval/*/errors.png`.
+
+## Resultados — pimenteira (*Capsicum annuum*)
+
+Conjunto de **teste** (nunca visto no treino nem na seleção do modelo), com rajadas mantidas juntas. IC de 95% por bootstrap de grupos.
+
+| Modelo | Classes | Acurácia | IC 95% | F1 macro | Acurácia balanceada | Top-2 | Grupos no teste |
+|---|---|---|---|---|---|---|---|
+| Saúde (`health`) | 6 | **93,9%** | 88,7%–97,9% | 0,929 | 93,9% | 98,9% | 69 |
+| Fenologia (`phenology`) | 5 | **98,1%** | 95,6%–99,6% | 0,976 | 97,2% | 100% | 117 |
+
+* **Comparação com o notebook original** (90% e 98%): aqueles números vinham de uma divisão aleatória com quase-cópias das mesmas folhas no treino e na validação, e não são diretamente comparáveis. Os novos são estimativas honestas — e a incerteza real (IC) é larga, porque o teste de doenças tem só 69 grupos independentes.
+* **Ponto fraco do modelo de saúde:** 15% das imagens de `cercospora_leaf_spot` são classificadas como `bacterial_spot` — as mesmas duas classes que compartilhavam imagens idênticas no dataset original.
+* **Fenologia:** o *fine-tuning* piorou a validação já na primeira época; o checkpoint manteve o modelo só com a cabeça treinada (época 9).
+* **Sobreajuste:** acurácia de treino ~99% vs. 92–94% na validação; o aumento de dados e o dropout podem ser ajustados pela configuração.
+* **Reprodutibilidade:** com a mesma semente, execuções repetidas reproduziram as mesmas métricas de teste.
+
+### Qualidade dos dados
+
+| Dataset | Imagens | Excluídas | Observações |
+|---|---|---|---|
+| Pimenteira — saúde | 1.856 | 14 | Imagens idênticas em `bacterial_spot` e `cercospora_leaf_spot`; 477 grupos de rajada |
+| Pimenteira — fenologia | 1.714 | 0 | 790 grupos |
+| Cabaça | 1.118 | 152 | 145 duplicatas exatas, 7 conflitos |
+| Abobrinha | 626 | 195 | **133 imagens em duas classes ao mesmo tempo**; `Dry_Leaf` é inteiramente cópia de outras classes; `healthy` tem 6 imagens — não recomendado para treino sem curadoria |
+| Mamoeiro | 438 | 30 | Duplicatas; `bacterial_blight` cai de 33 para 11 imagens |
+
+O dataset de cucurbitáceas/mamão recomenda treinar nas imagens aumentadas; isso vazaria cópias para o teste — o pipeline usa só as originais e faz o aumento durante o treino. Nomes de arquivo com epoch em milissegundos nesse dataset são horários de exportação, não de captura, e por isso não são usados para agrupar.
+
+### Desempenho (benchmark)
+
+NVIDIA GeForce RTX 4050 Laptop (6 GB), CPU de 16 threads, TensorFlow 2.20, lote 32, imagens 224×224.
+
+| Etapa | Tempo |
+|---|---|
+| `prepare-dataset` (saúde, 1.856 imagens / fenologia, 1.714 imagens) | 2 s / 2 s |
+| `train` + avaliação — saúde (26 épocas, *early stopping*) | 1 min 39 s (treino: 1 min 32 s) |
+| `train` + avaliação — fenologia (20 épocas, *early stopping*) | 1 min 20 s (treino: 1 min 12 s) |
+
+| Tempo por época (saúde, mediana após a 1ª) | Cabeça | *Fine-tuning* |
+|---|---|---|
+| GPU (precisão mista) | 2,7 s | 2,7 s |
+| CPU (`CUDA_VISIBLE_DEVICES=-1`) | 11,5 s | 12,0 s |
+
+A GPU é cerca de **4,4× mais rápida** por época. A primeira época de cada estágio leva 10–15 s (decodificação e cache das imagens, compilação do grafo). O MobileNetV2 é pequeno, então a GPU fica subutilizada com lote 32; backbones maiores ou lotes maiores ampliam a vantagem. O notebook original levava 38–58 s por época na CPU, pois decodificava as imagens a cada época.
+
+## Desenvolvimento
+
+```bash
+uv run pytest                 # testes (inclui treinos pequenos com dados sintéticos)
+uv run pytest -m "not slow"   # só os rápidos
+uv run ruff check src tests && uv run ruff format src tests
+```
 
 ## Licenças
-
-Esta seção consolida **todas** as licenças que incidem sobre o projeto: código próprio, dados de treinamento, pesos pré-treinados e dependências.
 
 ### Resumo
 
@@ -126,7 +213,7 @@ Distribuído sob a [Apache License 2.0](LICENSE). Permite uso, modificação e r
 
 ### 2. Dados de treinamento
 
-Os datasets **não são redistribuídos** neste repositório — o notebook os obtém sob demanda. Ambos estão sob [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/), que permite uso, redistribuição e adaptação para qualquer fim, inclusive comercial, **desde que mantida a atribuição**.
+Os datasets **não são redistribuídos** neste repositório — o pipeline os obtém sob demanda. Ambos estão sob [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/), que permite uso, redistribuição e adaptação para qualquer fim, inclusive comercial, **desde que mantida a atribuição**.
 
 #### 2.1. Pimenteira — doenças foliares e fenologia
 
@@ -150,15 +237,13 @@ Os datasets **não são redistribuídos** neste repositório — o notebook os o
 
 ### 3. Pesos pré-treinados (MobileNetV2 / ImageNet)
 
-O notebook instancia `MobileNetV2` com `weights='imagenet'`. O arquivo de pesos distribuído pelo Keras está sob **Apache-2.0**, porém foi treinado sobre o ImageNet, cujos termos originais restringem o uso a **pesquisa não comercial**. Para fins acadêmicos não há impedimento; para uso comercial, esta é a dependência que exige análise jurídica prévia.
+Os modelos usam `MobileNetV2` com `weights: imagenet`. O arquivo de pesos distribuído pelo Keras está sob **Apache-2.0**, porém foi treinado sobre o ImageNet, cujos termos originais restringem o uso a **pesquisa não comercial**. Para fins acadêmicos não há impedimento; para uso comercial, esta é a dependência que exige análise jurídica prévia. O `model_card.json` de cada modelo registra essa ressalva.
 
 ### 4. Dependências Python
 
-Todas as dependências declaradas em `pyproject.toml` são de licença permissiva — Apache-2.0 (TensorFlow, Keras, OpenCV, requests), BSD (NumPy, SciPy, pandas, scikit-learn, seaborn), MIT (Pillow, gdown, Rich) e PSF (Matplotlib). **Nenhuma é GPL ou AGPL**, portanto não há efeito copyleft sobre o código deste projeto.
+As dependências diretas são de licença permissiva: Apache-2.0 (TensorFlow, Keras, MLflow — opcional), BSD (NumPy, pandas, scikit-learn), MIT (PyYAML, gdown), MIT-CMU (Pillow) e PSF (Matplotlib). Uma varredura dos metadados dos 163 pacotes instalados (incluindo dependências transitivas, MLflow e ferramentas de desenvolvimento) **não encontrou nenhuma licença GPL, LGPL ou AGPL**, portanto não há efeito copyleft sobre o código deste projeto.
 
-Dois pacotes são MPL-2.0 (`certifi` e `tqdm`), copyleft fraco restrito aos arquivos do próprio pacote, sem obrigação sobre código que apenas os importa.
-
-> **Ressalva para redistribuição de binários:** as *wheels* de `opencv-python` e `pyzmq` publicadas no PyPI embutem bibliotecas sob LGPL (FFmpeg e libzmq, respectivamente). O uso convencional via `pip` não gera obrigações, mas a distribuição de imagens Docker ou binários empacotados exige incluir os avisos dessas licenças.
+Três componentes são MPL-2.0 — `tqdm` (MPL-2.0 e MIT), `certifi` e a `libzmq` embutida no `pyzmq` (apenas no grupo `notebook`) —, copyleft fraco restrito aos arquivos do próprio componente, sem obrigação sobre código que apenas os importa. Na distribuição de imagens Docker ou binários empacotados, inclua os avisos de licença das dependências.
 
 ## Créditos e Como Citar
 
@@ -188,4 +273,4 @@ Os dados são de autoria de terceiros e seu uso neste projeto se dá sob CC BY 4
 }
 ```
 
-> **Nota sobre o download:** o notebook obtém a base de pimenteira a partir de um espelho no Google Drive por conveniência de banda. O conteúdo corresponde aos pacotes *Original Dataset* do DOI acima, que permanece a fonte canônica e deve ser citado em qualquer trabalho derivado.
+> **Nota sobre o download:** a base de pimenteira é obtida de um espelho no Google Drive por conveniência de banda (`configs/sources/mendeley_chilli.yaml`, com verificação de SHA-256). O conteúdo corresponde aos pacotes *Original Dataset* do DOI acima, que permanece a fonte canônica e deve ser citado em qualquer trabalho derivado.

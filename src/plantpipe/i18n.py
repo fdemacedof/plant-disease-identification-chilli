@@ -143,8 +143,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "en": "Stage '{stage}': up to {epochs} epochs, learning rate {lr}, {params} trainable parameters",
     },
     "train_done": {
-        "pt_BR": "Concluído. Melhor época: {epoch} (validação: acurácia {acc}, perda {loss}). Modelo em {run_dir}",
-        "en": "Done. Best epoch: {epoch} (validation: accuracy {acc}, loss {loss}). Model at {run_dir}",
+        "pt_BR": "Concluído em {duration}. Melhor época: {epoch} (validação: acurácia {acc}, perda {loss}). Modelo em {run_dir}",
+        "en": "Done in {duration}. Best epoch: {epoch} (validation: accuracy {acc}, loss {loss}). Model at {run_dir}",
     },
     # --- avaliação ---
     "eval_unknown_classes": {

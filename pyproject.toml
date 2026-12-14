@@ -31,12 +31,7 @@ plantpipe = "plantpipe.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff>=0.6"]
-notebook = [
-    "ipykernel>=6.29",
-    # Temporário: usados pelo notebook atual; saem quando ele virar exemplo (Fase 5)
-    "opencv-python-headless>=4.10",
-    "seaborn>=0.13",
-]
+notebook = ["ipykernel>=6.29", "nbconvert>=7.16"]
 
 [build-system]
 requires = ["hatchling>=1.26"]

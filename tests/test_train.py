@@ -105,6 +105,16 @@ def test_train_end_to_end(tmp_path, toy_dataset):
     assert model.output_shape == (None, 3)
     assert model.dtype_policy.name == "float32"
 
+    from plantpipe.predict import Predictor
+
+    images = sorted((tmp_path / "src" / "Ferrugem").glob("*.png"))[:3]
+    results = Predictor(run).predict(images, top_k=2)
+    assert len(results) == 3
+    for r in results:
+        assert r["class_id"] in {"healthy", "leaf_spot", "rust"}
+        assert set(r["name"]) == {"pt_BR", "en"}
+        assert len(r["top"]) == 2 and r["top"][0]["probability"] == r["confidence"]
+
 
 @pytest.mark.slow
 def test_evaluate_other_dataset(tmp_path, toy_dataset, registry_file, make_image):
