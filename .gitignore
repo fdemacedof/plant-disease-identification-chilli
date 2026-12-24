@@ -13,3 +13,11 @@ __pycache__/
 
 # Pasta de modelos (arquivos .keras)
 models/
+# Saídas de treino e rastreamento de experimentos
+runs/
+mlruns/
+mlflow.db
+
+# Ferramentas
+.pytest_cache/
+.ruff_cache/

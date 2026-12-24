@@ -1,0 +1,64 @@
+# Registro de rótulos — cabaça / bottle gourd
+# Identificadores verificados em 2026-12-14: GBIF API, EPPO Global Database, AGROVOC REST.
+schema_version: 1
+
+species:
+  scientific_name: Lagenaria siceraria (Molina) Standl.
+  family: Cucurbitaceae
+  common_name: {pt_BR: Cabaça, en: Bottle gourd}
+  ids:
+    gbif: 2874672
+    eppo: LGNSI
+    agrovoc: c_4154
+    reflora: null
+
+tasks:
+  health:
+    description:
+      pt_BR: Diagnóstico fitossanitário a partir de imagens de folhas
+      en: Plant health diagnosis from leaf images
+    classes:
+      - id: healthy
+        category: healthy
+        name: {pt_BR: Folha sadia, en: Healthy leaf}
+        aliases: [Healthy]
+      - id: alternaria_leaf_blight
+        category: biotic
+        agent: Alternaria spp.
+        name: {pt_BR: Queima-de-alternária, en: Alternaria leaf blight}
+        aliases: [Alternaria Leaf Blight]
+      - id: alternaria_leaf_blight_early
+        category: biotic
+        agent: Alternaria spp.
+        name:
+          pt_BR: Queima-de-alternária (estádio inicial)
+          en: Alternaria leaf blight (early stage)
+        aliases: [Early Alternaria Leaf Blight]
+      - id: angular_leaf_spot
+        category: biotic
+        name: {pt_BR: Mancha-angular, en: Angular leaf spot}
+        aliases: [Angular Leaf Spot, Hole Angular Leaf Spot]
+        notes: >-
+          Agente não confirmado pelo dataset (em cucurbitáceas costuma ser
+          Pseudomonas syringae pv. lachrymans). / Agent not confirmed by the dataset.
+      - id: anthracnose
+        category: biotic
+        agent: Colletotrichum spp.
+        agrovoc: c_481
+        name: {pt_BR: Antracnose, en: Anthracnose}
+        aliases: [Anthracnose]
+      - id: downy_mildew
+        category: biotic
+        agent: Pseudoperonospora cubensis
+        agrovoc: c_10450
+        name: {pt_BR: Míldio, en: Downy mildew}
+        aliases: [Downy Mildew, Downy Midew]
+      - id: fungal_damage
+        category: biotic
+        name: {pt_BR: Dano fúngico (não especificado), en: Fungal damage (unspecified)}
+        aliases: [Fungal Damage Leaf]
+      - id: mosaic_virus
+        category: biotic
+        name: {pt_BR: Mosaico (virose), en: Mosaic virus}
+        aliases: [Mosaic Virus]
+        notes: Vírus não identificado pelo dataset. / Virus not identified by the dataset.

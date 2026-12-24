@@ -1,0 +1,66 @@
+# Registro de rótulos — abobrinha / zucchini
+# Identificadores verificados em 2026-12-14: GBIF API, EPPO Global Database, AGROVOC REST.
+schema_version: 1
+
+species:
+  scientific_name: Cucurbita pepo L.
+  family: Cucurbitaceae
+  common_name: {pt_BR: Abobrinha, en: Zucchini}
+  ids:
+    gbif: 2874508
+    eppo: CUUPE
+    agrovoc: c_2012
+    reflora: null
+
+tasks:
+  health:
+    description:
+      pt_BR: Diagnóstico fitossanitário a partir de imagens de folhas
+      en: Plant health diagnosis from leaf images
+    classes:
+      - id: healthy
+        category: healthy
+        name: {pt_BR: Folha sadia, en: Healthy leaf}
+        aliases: [Healthy]
+      - id: angular_leaf_spot
+        category: biotic
+        name: {pt_BR: Mancha-angular, en: Angular leaf spot}
+        aliases: [Angular Leaf Spot]
+        notes: >-
+          Agente não confirmado pelo dataset (em cucurbitáceas costuma ser
+          Pseudomonas syringae pv. lachrymans). / Agent not confirmed by the dataset.
+      - id: anthracnose
+        category: biotic
+        agent: Colletotrichum spp.
+        agrovoc: c_481
+        name: {pt_BR: Antracnose, en: Anthracnose}
+        aliases: [Anthracnose]
+      - id: downy_mildew
+        category: biotic
+        agent: Pseudoperonospora cubensis
+        agrovoc: c_10450
+        name: {pt_BR: Míldio, en: Downy mildew}
+        aliases: [Downy Mildew, Downy Midew]
+      - id: xanthomonas_leaf_spot
+        category: biotic
+        agent: Xanthomonas spp.
+        name: {pt_BR: Mancha-de-xanthomonas, en: Xanthomonas leaf spot}
+        aliases: [Xanthomonas Leaf Spot]
+      - id: yellow_mosaic_virus
+        category: biotic
+        agent: Zucchini yellow mosaic virus
+        name: {pt_BR: Mosaico-amarelo (ZYMV), en: Zucchini yellow mosaic (ZYMV)}
+        aliases: [Yellow Mosaic Virus]
+      - id: insect_damage
+        category: biotic
+        name: {pt_BR: Dano por insetos, en: Insect damage}
+        aliases: [Insect Damage]
+      - id: iron_chlorosis
+        category: abiotic
+        agrovoc: c_267b91f5
+        name: {pt_BR: Clorose férrica, en: Iron chlorosis}
+        aliases: [Iron Chlorosis Damage]
+      - id: leaf_dry
+        category: condition
+        name: {pt_BR: Folha seca, en: Dry leaf}
+        aliases: [Dry Leaf]

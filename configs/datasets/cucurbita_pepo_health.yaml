@@ -1,0 +1,24 @@
+# Especificação de dataset / dataset spec — uso/usage: plantpipe prepare-dataset configs/datasets/cucurbita_pepo_health.yaml
+name: cucurbita_pepo_health
+source: "data/billah_combined_cucurbit_papaya/originais/combine dataset(papaya, Zucchini,Bottle Gourd)/Zucchini"
+labels: labels/cucurbita_pepo.yaml
+task: health
+# Pastas a ignorar (nomes originais) / folders to skip (original names)
+ignore_folders: []
+# Classes com menos imagens são descartadas (0 = mantém todas)
+# Classes with fewer images are dropped (0 = keep all)
+min_images_per_class: 0
+groups:
+  # Agrupamento opcional para evitar vazamento entre divisões (ex.: mesma câmera/dia):
+  # Optional grouping to prevent leakage across splits (e.g. same camera/day):
+  #   regex: "^(?P<group>cam\\d+)/"      # aplicada ao caminho relativo / applied to the relative path
+  #   csv: {path: groups.csv, filename_column: filename, group_column: plant_id}
+  # Fotos em rajada (mesmo relógio, <= N s de intervalo). Fontes: exif, filename (AAAAMMDD_HHMMSS)
+  # e filename_epoch_ms (opcional: em muitos datasets é o horário de exportação, não de captura)
+  # Burst shots (same clock, <= N s apart). Sources: exif, filename (YYYYMMDD_HHMMSS)
+  # and filename_epoch_ms (opt-in: in many datasets it is the export time, not capture time)
+  time: {enabled: true, sources: [exif, filename], max_gap_seconds: 3}
+  # Cópias quase idênticas (distância de Hamming do dHash de 256 bits)
+  # Near-identical copies (Hamming distance of the 256-bit dHash)
+  near_duplicates: {enabled: true, max_distance: 10}
+split: {train: 0.70, val: 0.15, test: 0.15, seed: 42}
